@@ -1,0 +1,135 @@
+import { Link } from 'react-router';
+import { motion } from 'motion/react';
+import { ShoppingCart, Heart, Star, Eye } from 'lucide-react';
+import { Product } from '../store/useStore';
+import { useStore } from '../store/useStore';
+import { Button } from './ui/button';
+import { Badge } from './ui/badge';
+import { toast } from 'sonner';
+import { ImageWithFallback } from './figma/ImageWithFallback';
+
+interface ProductCardProps {
+  product: Product;
+}
+
+export default function ProductCard({ product }: ProductCardProps) {
+  const addToCart = useStore(state => state.addToCart);
+  const addToWishlist = useStore(state => state.addToWishlist);
+  const removeFromWishlist = useStore(state => state.removeFromWishlist);
+  const wishlist = useStore(state => state.wishlist);
+
+  const isInWishlist = wishlist.some(item => item.id === product.id);
+
+  const handleAddToCart = (e: React.MouseEvent) => {
+    e.preventDefault();
+    addToCart(product, 1);
+    toast.success('Added to cart!');
+  };
+
+  const handleToggleWishlist = (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (isInWishlist) {
+      removeFromWishlist(product.id);
+      toast.success('Removed from wishlist');
+    } else {
+      addToWishlist(product);
+      toast.success('Added to wishlist!');
+    }
+  };
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3 }}
+      className="group"
+    >
+      <Link to={`/product/${product.id}`}>
+        <div className="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 border border-border/50">
+          {/* Image Container */}
+          <div className="relative aspect-[3/4] overflow-hidden bg-muted/30">
+            <ImageWithFallback
+              src={product.image}
+              alt={product.name}
+              className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+            />
+            
+            {/* Badges */}
+            <div className="absolute top-3 left-3 flex flex-col gap-2">
+              {product.discount && (
+                <Badge className="bg-destructive text-white">
+                  -{product.discount}%
+                </Badge>
+              )}
+              {product.isNewArrival && (
+                <Badge className="bg-secondary text-secondary-foreground">
+                  New
+                </Badge>
+              )}
+            </div>
+
+            {/* Quick Actions */}
+            <div className="absolute top-3 right-3 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+              <Button
+                size="icon"
+                variant="secondary"
+                className="rounded-full bg-white/90 backdrop-blur-sm hover:bg-white shadow-lg"
+                onClick={handleToggleWishlist}
+              >
+                <Heart className={`h-4 w-4 ${isInWishlist ? 'fill-destructive text-destructive' : ''}`} />
+              </Button>
+              <Button
+                size="icon"
+                variant="secondary"
+                className="rounded-full bg-white/90 backdrop-blur-sm hover:bg-white shadow-lg"
+                asChild
+              >
+                <Link to={`/product/${product.id}`}>
+                  <Eye className="h-4 w-4" />
+                </Link>
+              </Button>
+            </div>
+
+            {/* Add to Cart Button */}
+            <div className="absolute bottom-0 left-0 right-0 p-3 translate-y-full group-hover:translate-y-0 transition-transform duration-300">
+              <Button
+                className="w-full rounded-xl bg-primary/90 backdrop-blur-sm hover:bg-primary shadow-lg"
+                onClick={handleAddToCart}
+              >
+                <ShoppingCart className="h-4 w-4 mr-2" />
+                Add to Cart
+              </Button>
+            </div>
+          </div>
+
+          {/* Product Info */}
+          <div className="p-4">
+            <div className="flex items-center gap-1 mb-2">
+              <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
+              <span className="text-sm font-medium">{product.rating}</span>
+              <span className="text-sm text-muted-foreground">({product.reviews})</span>
+            </div>
+
+            <h3 className="font-semibold text-foreground mb-1 line-clamp-1 group-hover:text-primary transition-colors">
+              {product.name}
+            </h3>
+            <p className="bangla-font text-sm text-muted-foreground mb-3 line-clamp-1">
+              {product.nameBangla}
+            </p>
+
+            <div className="flex items-center gap-2">
+              <span className="text-lg font-bold text-primary">
+                ৳{product.price}
+              </span>
+              {product.originalPrice && (
+                <span className="text-sm text-muted-foreground line-through">
+                  ৳{product.originalPrice}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+      </Link>
+    </motion.div>
+  );
+}
