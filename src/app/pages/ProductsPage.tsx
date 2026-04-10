@@ -1,11 +1,10 @@
-import { useState, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import { motion } from 'motion/react';
-import { SlidersHorizontal, X } from 'lucide-react';
+import { SlidersHorizontal } from 'lucide-react';
 import ProductCard from '../components/ProductCard';
-import { mockProducts, categories } from '../data/mockData';
+import { useProductStore } from '../store/productStore';
 import { Button } from '../components/ui/button';
-import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Slider } from '../components/ui/slider';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
@@ -16,110 +15,86 @@ export default function ProductsPage() {
   const { category } = useParams();
   const [searchParams] = useSearchParams();
   const searchQuery = searchParams.get('search') || '';
-  const filterParam = searchParams.get('filter');
+  const categoryIdParam = searchParams.get('categoryId');
+  
+  const { products, categories, fetchProducts } = useProductStore();
 
   const [selectedCategories, setSelectedCategories] = useState<string[]>(
-    category ? [category] : []
+    categoryIdParam ? [categoryIdParam] : []
   );
-  const [priceRange, setPriceRange] = useState([0, 10000]);
-  const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
-  const [selectedColors, setSelectedColors] = useState<string[]>([]);
+  const [priceRange, setPriceRange] = useState([0, 20000]);
   const [minRating, setMinRating] = useState(0);
   const [sortBy, setSortBy] = useState('featured');
 
-  const allSizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
-  const allColors = ['Black', 'White', 'Navy', 'Gray', 'Pink', 'Blue', 'Red', 'Green'];
+  useEffect(() => {
+    fetchProducts();
+  }, [fetchProducts]);
+
+  useEffect(() => {
+    if (categoryIdParam) {
+      setSelectedCategories([categoryIdParam]);
+    }
+  }, [categoryIdParam]);
 
   const filteredProducts = useMemo(() => {
-    let products = [...mockProducts];
+    let result = [...products];
 
     // Filter by search query
     if (searchQuery) {
-      products = products.filter(p =>
+      result = result.filter(p =>
         p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        p.nameBangla.includes(searchQuery) ||
-        p.category.toLowerCase().includes(searchQuery.toLowerCase())
+        p.description?.toLowerCase().includes(searchQuery.toLowerCase())
       );
-    }
-
-    // Filter by URL filter parameter
-    if (filterParam === 'new') {
-      products = products.filter(p => p.isNewArrival);
     }
 
     // Filter by category
     if (selectedCategories.length > 0) {
-      products = products.filter(p => selectedCategories.includes(p.category));
+      result = result.filter(p => selectedCategories.includes(p.categoryId));
     }
 
-    // Filter by price range
-    products = products.filter(p => p.price >= priceRange[0] && p.price <= priceRange[1]);
-
-    // Filter by sizes
-    if (selectedSizes.length > 0) {
-      products = products.filter(p =>
-        p.sizes && p.sizes.some(size => selectedSizes.includes(size))
-      );
-    }
-
-    // Filter by colors
-    if (selectedColors.length > 0) {
-      products = products.filter(p =>
-        p.colors && p.colors.some(color => selectedColors.includes(color))
-      );
-    }
+    // Filter by price range (using first variant price)
+    result = result.filter(p => {
+      const price = p.variants?.[0]?.price || 0;
+      return price >= priceRange[0] && price <= priceRange[1];
+    });
 
     // Filter by rating
     if (minRating > 0) {
-      products = products.filter(p => p.rating >= minRating);
+      result = result.filter(p => (p.avgRating || 0) >= minRating);
     }
 
     // Sort products
     switch (sortBy) {
       case 'price-low':
-        products.sort((a, b) => a.price - b.price);
+        result.sort((a, b) => (a.variants?.[0]?.price || 0) - (b.variants?.[0]?.price || 0));
         break;
       case 'price-high':
-        products.sort((a, b) => b.price - a.price);
+        result.sort((a, b) => (b.variants?.[0]?.price || 0) - (a.variants?.[0]?.price || 0));
         break;
       case 'rating':
-        products.sort((a, b) => b.rating - a.rating);
+        result.sort((a, b) => (b.avgRating || 0) - (a.avgRating || 0));
         break;
       case 'newest':
-        products.sort((a, b) => (b.isNewArrival ? 1 : 0) - (a.isNewArrival ? 1 : 0));
+        result.sort((a, b) => new Date(b.id).getTime() - new Date(a.id).getTime()); 
         break;
       default:
-        products.sort((a, b) => (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0));
+        result.sort((a, b) => (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0));
     }
 
-    return products;
-  }, [searchQuery, filterParam, selectedCategories, priceRange, selectedSizes, selectedColors, minRating, sortBy]);
+    return result;
+  }, [products, searchQuery, selectedCategories, priceRange, minRating, sortBy]);
 
-  const handleCategoryToggle = (categoryId: string) => {
+  const handleCategoryToggle = (id: string) => {
     setSelectedCategories(prev =>
-      prev.includes(categoryId)
-        ? prev.filter(c => c !== categoryId)
-        : [...prev, categoryId]
-    );
-  };
-
-  const handleSizeToggle = (size: string) => {
-    setSelectedSizes(prev =>
-      prev.includes(size) ? prev.filter(s => s !== size) : [...prev, size]
-    );
-  };
-
-  const handleColorToggle = (color: string) => {
-    setSelectedColors(prev =>
-      prev.includes(color) ? prev.filter(c => c !== color) : [...prev, color]
+      prev.includes(id)
+        ? prev.filter(c => c !== id)
+        : [...prev, id]
     );
   };
 
   const clearFilters = () => {
-    setSelectedCategories(category ? [category] : []);
-    setPriceRange([0, 10000]);
-    setSelectedSizes([]);
-    setSelectedColors([]);
+    setSelectedCategories([]);
+    setPriceRange([0, 20000]);
     setMinRating(0);
   };
 
@@ -155,50 +130,10 @@ export default function ProductsPage() {
         <Slider
           value={priceRange}
           onValueChange={setPriceRange}
-          max={10000}
+          max={20000}
           step={100}
           className="mb-2"
         />
-      </div>
-
-      {/* Sizes */}
-      <div>
-        <Label className="text-base mb-3 block">Size</Label>
-        <div className="flex flex-wrap gap-2">
-          {allSizes.map(size => (
-            <Button
-              key={size}
-              variant={selectedSizes.includes(size) ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => handleSizeToggle(size)}
-              className="rounded-full"
-            >
-              {size}
-            </Button>
-          ))}
-        </div>
-      </div>
-
-      {/* Colors */}
-      <div>
-        <Label className="text-base mb-3 block">Color</Label>
-        <div className="space-y-2">
-          {allColors.map(color => (
-            <div key={color} className="flex items-center space-x-2">
-              <Checkbox
-                id={`color-${color}`}
-                checked={selectedColors.includes(color)}
-                onCheckedChange={() => handleColorToggle(color)}
-              />
-              <label
-                htmlFor={`color-${color}`}
-                className="text-sm cursor-pointer flex-1"
-              >
-                {color}
-              </label>
-            </div>
-          ))}
-        </div>
       </div>
 
       {/* Rating */}
@@ -222,7 +157,9 @@ export default function ProductsPage() {
     </div>
   );
 
-  const categoryInfo = category ? categories.find(c => c.id === category) : null;
+  const currentCategoryLabel = categoryIdParam 
+    ? categories.find(c => c.id === categoryIdParam)?.name 
+    : 'All Products';
 
   return (
     <div className="min-h-screen bg-background">
@@ -235,13 +172,8 @@ export default function ProductsPage() {
             className="text-center"
           >
             <h1 className="text-3xl md:text-5xl font-bold text-foreground mb-3">
-              {categoryInfo ? categoryInfo.name : 'All Products'}
+              {currentCategoryLabel}
             </h1>
-            {categoryInfo && (
-              <p className="bangla-font text-xl text-muted-foreground">
-                {categoryInfo.nameBangla}
-              </p>
-            )}
             {searchQuery && (
               <p className="text-muted-foreground mt-2">
                 Search results for "{searchQuery}"

@@ -18,6 +18,8 @@ import PrivacyPage from "./pages/PrivacyPage";
 import TermsPage from "./pages/TermsPage";
 import SitemapPage from "./pages/SitemapPage";
 import NotFoundPage from "./pages/NotFoundPage";
+import { ProtectedRoute } from "./components/ProtectedRoute";
+import { AdminRoute } from "./components/AdminRoute";
 
 // Admin routes
 import AdminRoot from "./pages/admin/AdminRoot";
@@ -26,6 +28,7 @@ import AdminUsers from "./pages/admin/AdminUsers";
 import AdminOrders from "./pages/admin/AdminOrders";
 import AdminProducts from "./pages/admin/AdminProducts";
 import AdminSettings from "./pages/admin/AdminSettings";
+import AdminCategories from "./pages/admin/AdminCategories";
 
 export const router = createBrowserRouter([
   {
@@ -37,10 +40,10 @@ export const router = createBrowserRouter([
       { path: "products/:category", Component: ProductsPage },
       { path: "product/:id", Component: ProductDetailPage },
       { path: "cart", Component: CartPage },
-      { path: "checkout", Component: CheckoutPage },
-      { path: "wishlist", Component: WishlistPage },
-      { path: "profile", Component: ProfilePage },
-      { path: "orders", Component: OrdersPage },
+      { path: "checkout", element: <ProtectedRoute><CheckoutPage /></ProtectedRoute> },
+      { path: "wishlist", element: <ProtectedRoute><WishlistPage /></ProtectedRoute> },
+      { path: "profile", element: <ProtectedRoute><ProfilePage /></ProtectedRoute> },
+      { path: "orders", element: <ProtectedRoute><OrdersPage /></ProtectedRoute> },
       { path: "login", Component: LoginPage },
       { path: "register", Component: RegisterPage },
       { path: "forgot-password", Component: ForgotPasswordPage },
@@ -54,12 +57,13 @@ export const router = createBrowserRouter([
   },
   {
     path: "/admin",
-    Component: AdminRoot,
+    element: <AdminRoute><AdminRoot /></AdminRoute>,
     children: [
       { index: true, Component: AdminDashboard },
       { path: "users", Component: AdminUsers },
       { path: "orders", Component: AdminOrders },
       { path: "products", Component: AdminProducts },
+      { path: "categories", Component: AdminCategories },
       { path: "settings", Component: AdminSettings },
     ],
   },

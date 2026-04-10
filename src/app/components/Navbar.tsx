@@ -2,7 +2,10 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { motion, AnimatePresence } from 'motion/react';
 import { ShoppingCart, Heart, User, Search, Menu, X } from 'lucide-react';
-import { useStore } from '../store/useStore';
+import { useCartStore } from '../store/cartStore';
+import { useWishlistStore } from '../store/wishlistStore';
+import { useAuthStore } from '../store/authStore';
+import { useProductStore } from '../store/productStore';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Badge } from './ui/badge';
@@ -11,10 +14,14 @@ import { Sheet, SheetContent, SheetTrigger } from './ui/sheet';
 export default function Navbar() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const cart = useStore(state => state.cart);
-  const wishlist = useStore(state => state.wishlist);
-  const isAuthenticated = useStore(state => state.isAuthenticated);
+  const cart = useCartStore(state => state.cart);
+  const wishlist = useWishlistStore(state => state.wishlist);
+  const isAuthenticated = useAuthStore(state => state.isAuthenticated);
+  const user = useAuthStore(state => state.user);
+  const categories = useProductStore(state => state.categories);
   const navigate = useNavigate();
+
+  const isAdmin = user?.role === 'ADMIN';
 
   const cartItemsCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
@@ -28,12 +35,13 @@ export default function Navbar() {
   };
 
   const navLinks = [
-    { name: 'Home', nameBangla: 'হোম', path: '/' },
-    { name: 'Women', nameBangla: 'মহি���া', path: '/products/women' },
-    { name: 'Men', nameBangla: 'পুরুষ', path: '/products/men' },
-    { name: 'Accessories', nameBangla: 'আনুষাঙ্গিক', path: '/products/accessories' },
-    { name: 'About', nameBangla: 'আমাদের সম্পর্কে', path: '/about' },
-    { name: 'Contact', nameBangla: 'যোগাযোগ', path: '/contact' },
+    { name: 'Home', path: '/' },
+    ...categories.slice(0, 4).map(cat => ({
+      name: cat.name,
+      path: `/products?categoryId=${cat.id}`
+    })),
+    { name: 'About', path: '/about' },
+    { name: 'Contact', path: '/contact' },
   ];
 
   return (
@@ -101,7 +109,7 @@ export default function Navbar() {
             </Link>
 
             {/* User */}
-            <Link to={isAuthenticated ? "/profile" : "/login"}>
+            <Link to={isAuthenticated ? (isAdmin ? "/admin" : "/profile") : "/login"}>
               <Button variant="ghost" size="icon">
                 <User className="h-5 w-5" />
               </Button>

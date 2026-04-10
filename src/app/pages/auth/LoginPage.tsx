@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { motion } from 'motion/react';
 import { Mail, Lock, LogIn } from 'lucide-react';
-import { useStore } from '../../store/useStore';
+import { useAuthStore } from '../../store/authStore';
 import { Button } from '../../components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
 import { Input } from '../../components/ui/input';
@@ -11,24 +11,31 @@ import { toast } from 'sonner';
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const login = useStore(state => state.login);
+  const login = useAuthStore(state => state.login);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    // Mock login - in real app, this would call an API
-    const mockUser = {
-      id: '1',
-      name: 'সামিয়া আক্তার',
-      email: email,
-      phone: '+880 1234-567890',
-    };
+    setIsLoading(true);
+    const formData = new FormData()
+    formData.append('email', email);
+    formData.append('password', password);
 
-    login(mockUser);
-    toast.success('Logged in successfully!');
-    navigate('/');
+    const success = await login(formData);
+    setIsLoading(false);
+
+    if (success) {
+      const user = useAuthStore.getState().user;
+      toast.success('Logged in successfully!');
+      
+      if (user?.role === 'ADMIN') {
+        navigate('/admin');
+      } else {
+        navigate('/');
+      }
+    }
   };
 
   return (
@@ -91,8 +98,12 @@ export default function LoginPage() {
                 </Link>
               </div>
 
-              <Button type="submit" size="lg" className="w-full">
-                <LogIn className="h-4 w-4 mr-2" />
+              <Button type="submit" size="lg" className="w-full" disabled={isLoading}>
+                {isLoading ? (
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
+                ) : (
+                  <LogIn className="h-4 w-4 mr-2" />
+                )}
                 Login
               </Button>
 
@@ -105,7 +116,7 @@ export default function LoginPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <Button type="button" variant="outline">
                   Google
                 </Button>

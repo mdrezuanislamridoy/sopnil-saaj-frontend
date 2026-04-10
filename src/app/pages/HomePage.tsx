@@ -4,14 +4,23 @@ import { ArrowRight, Sparkles, TrendingUp, Gift, Star } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Card, CardContent } from '../components/ui/card';
 import ProductCard from '../components/ProductCard';
-import { mockProducts, categories, testimonials } from '../data/mockData';
+import { useProductStore } from '../store/productStore';
+import { testimonials } from '../data/mockData';
 import { ImageWithFallback } from '../components/figma/ImageWithFallback';
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo } from 'react';
 
 export default function HomePage() {
-  const featuredProducts = mockProducts.filter(p => p.isFeatured);
-  const newArrivals = mockProducts.filter(p => p.isNewArrival);
-  const trendingProducts = mockProducts.filter(p => p.isTrending);
+  const { products, categories, fetchProducts } = useProductStore();
+
+  useEffect(() => {
+    if (products.length === 0) {
+      fetchProducts();
+    }
+  }, [fetchProducts, products.length]);
+
+  const featuredProducts = useMemo(() => products.filter(p => p.isFeatured).slice(0, 4), [products]);
+  const newArrivals = useMemo(() => [...products].sort((a, b) => new Date(b.id).getTime() - new Date(a.id).getTime()).slice(0, 4), [products]);
+  const trendingProducts = useMemo(() => products.slice(0, 3), [products]); // Fallback trending
 
   return (
     <div className="min-h-screen">
@@ -47,7 +56,7 @@ export default function HomePage() {
                     <ArrowRight className="ml-2 h-5 w-5" />
                   </Button>
                 </Link>
-                <Link to="/products?filter=new">
+                <Link to="/products">
                   <Button size="lg" variant="outline" className="rounded-full px-8">
                     New Arrivals
                   </Button>
@@ -120,7 +129,7 @@ export default function HomePage() {
           </div>
 
           <div className="text-center mt-10">
-            <Link to="/products?filter=new">
+            <Link to="/products">
               <Button variant="outline" size="lg" className="rounded-full">
                 View All New Arrivals
                 <ArrowRight className="ml-2 h-4 w-4" />
@@ -148,7 +157,7 @@ export default function HomePage() {
           </motion.div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {categories.map((category, index) => (
+            {categories.slice(0, 6).map((category, index) => (
               <motion.div
                 key={category.id}
                 initial={{ opacity: 0, y: 20 }}
@@ -156,18 +165,21 @@ export default function HomePage() {
                 viewport={{ once: true }}
                 transition={{ delay: index * 0.1 }}
               >
-                <Link to={`/products/${category.id}`}>
+                <Link to={`/products?categoryId=${category.id}`}>
                   <Card className="group overflow-hidden hover:shadow-xl transition-all duration-300 border-2 hover:border-primary/50">
                     <CardContent className="p-8">
-                      <div className="text-6xl mb-4 group-hover:scale-110 transition-transform">
-                        {category.icon}
+                      <div className="mb-4 group-hover:scale-110 transition-transform">
+                        {category.iconUrl ? (
+                          <img src={category.iconUrl} alt={category.name} className="w-16 h-16 object-contain mx-auto" />
+                        ) : (
+                          <div className="text-6xl">
+                            {index === 0 ? '👗' : index === 1 ? '👔' : '👠'}
+                          </div>
+                        )}
                       </div>
                       <h3 className="text-2xl font-bold text-foreground mb-2 group-hover:text-primary transition-colors">
                         {category.name}
                       </h3>
-                      <p className="bangla-font text-muted-foreground mb-4">
-                        {category.nameBangla}
-                      </p>
                       <Button variant="ghost" className="group-hover:translate-x-2 transition-transform">
                         Explore
                         <ArrowRight className="ml-2 h-4 w-4" />

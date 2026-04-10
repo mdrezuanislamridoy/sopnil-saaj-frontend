@@ -1,19 +1,26 @@
 import { Link } from 'react-router';
 import { motion } from 'motion/react';
 import { Heart, ShoppingCart, Trash2 } from 'lucide-react';
-import { useStore } from '../store/useStore';
+import { useWishlistStore } from '../store/wishlistStore';
+import { useCartStore } from '../store/cartStore';
 import { Button } from '../components/ui/button';
 import { Card, CardContent } from '../components/ui/card';
 import { ImageWithFallback } from '../components/figma/ImageWithFallback';
 import { toast } from 'sonner';
 
 export default function WishlistPage() {
-  const wishlist = useStore(state => state.wishlist);
-  const removeFromWishlist = useStore(state => state.removeFromWishlist);
-  const addToCart = useStore(state => state.addToCart);
+  const wishlist = useWishlistStore(state => state.wishlist);
+  const removeFromWishlist = useWishlistStore(state => state.removeFromWishlist);
+  const addToCart = useCartStore(state => state.addToCart);
 
   const handleAddToCart = (product: any) => {
-    addToCart(product, 1);
+    // We add with the first variant as default from wishlist
+    const variantId = product.variants?.[0]?.id;
+    if (!variantId) {
+      toast.error('Could not find product variant');
+      return;
+    }
+    addToCart(product, 1, variantId);
     toast.success('Added to cart!');
   };
 
@@ -60,48 +67,53 @@ export default function WishlistPage() {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {wishlist.map(product => (
-            <Card key={product.id} className="group">
-              <CardContent className="p-4">
-                <Link to={`/product/${product.id}`}>
-                  <div className="relative aspect-square rounded-xl overflow-hidden bg-muted/30 mb-4">
-                    <ImageWithFallback
-                      src={product.image}
-                      alt={product.name}
-                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                    />
-                  </div>
-                </Link>
+          {wishlist.map(product => {
+             const price = product.variants?.[0]?.price || 0;
+             const imageUrl = product.images?.[0]?.url || '';
 
-                <div className="space-y-2">
+             return (
+              <Card key={product.id} className="group">
+                <CardContent className="p-4">
                   <Link to={`/product/${product.id}`}>
-                    <h3 className="font-semibold text-foreground hover:text-primary transition-colors line-clamp-1">
-                      {product.name}
-                    </h3>
+                    <div className="relative aspect-square rounded-xl overflow-hidden bg-muted/30 mb-4">
+                      <ImageWithFallback
+                        src={imageUrl}
+                        alt={product.name}
+                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                      />
+                    </div>
                   </Link>
-                  <p className="text-lg font-bold text-primary">৳{product.price}</p>
 
-                  <div className="flex gap-2">
-                    <Button
-                      size="sm"
-                      className="flex-1"
-                      onClick={() => handleAddToCart(product)}
-                    >
-                      <ShoppingCart className="h-4 w-4 mr-2" />
-                      Add to Cart
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => handleRemove(product.id)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                  <div className="space-y-2">
+                    <Link to={`/product/${product.id}`}>
+                      <h3 className="font-semibold text-foreground hover:text-primary transition-colors line-clamp-1">
+                        {product.name}
+                      </h3>
+                    </Link>
+                    <p className="text-lg font-bold text-primary">৳{price}</p>
+
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        className="flex-1"
+                        onClick={() => handleAddToCart(product)}
+                      >
+                        <ShoppingCart className="h-4 w-4 mr-2" />
+                        Add to Cart
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleRemove(product.id)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
       </div>
     </div>

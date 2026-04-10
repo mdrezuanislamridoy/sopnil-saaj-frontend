@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { motion } from 'motion/react';
 import { Mail, Lock, User, Phone, UserPlus } from 'lucide-react';
-import { useStore } from '../../store/useStore';
+import { useAuthStore } from '../../store/authStore';
 import { Button } from '../../components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
 import { Input } from '../../components/ui/input';
@@ -11,7 +11,7 @@ import { toast } from 'sonner';
 
 export default function RegisterPage() {
   const navigate = useNavigate();
-  const login = useStore(state => state.login);
+  const register = useAuthStore(state => state.register);
   
   const [formData, setFormData] = useState({
     name: '',
@@ -20,12 +20,13 @@ export default function RegisterPage() {
     password: '',
     confirmPassword: '',
   });
+  const [isLoading, setIsLoading] = useState(false);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     if (formData.password !== formData.confirmPassword) {
@@ -33,17 +34,19 @@ export default function RegisterPage() {
       return;
     }
 
-    // Mock registration
-    const newUser = {
-      id: Date.now().toString(),
+    setIsLoading(true);
+    const success = await register({
       name: formData.name,
       email: formData.email,
       phone: formData.phone,
-    };
+      password: formData.password
+    });
+    setIsLoading(false);
 
-    login(newUser);
-    toast.success('Account created successfully!');
-    navigate('/');
+    if (success) {
+      toast.success('Account created successfully!');
+      navigate('/');
+    }
   };
 
   return (
@@ -152,8 +155,12 @@ export default function RegisterPage() {
                 </div>
               </div>
 
-              <Button type="submit" size="lg" className="w-full">
-                <UserPlus className="h-4 w-4 mr-2" />
+              <Button type="submit" size="lg" className="w-full" disabled={isLoading}>
+                {isLoading ? (
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
+                ) : (
+                  <UserPlus className="h-4 w-4 mr-2" />
+                )}
                 Register
               </Button>
 
@@ -166,7 +173,7 @@ export default function RegisterPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <Button type="button" variant="outline">
                   Google
                 </Button>

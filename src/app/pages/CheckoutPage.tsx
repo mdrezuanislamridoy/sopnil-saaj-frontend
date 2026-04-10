@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { motion } from 'motion/react';
 import { CreditCard, Wallet } from 'lucide-react';
-import { useStore } from '../store/useStore';
+import { useCartStore } from '../store/cartStore';
+import { useOrderStore } from '../store/orderStore';
+import { useAuthStore } from '../store/authStore';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Input } from '../components/ui/input';
@@ -12,10 +14,10 @@ import { toast } from 'sonner';
 
 export default function CheckoutPage() {
   const navigate = useNavigate();
-  const cart = useStore(state => state.cart);
-  const clearCart = useStore(state => state.clearCart);
-  const addOrder = useStore(state => state.addOrder);
-  const isAuthenticated = useStore(state => state.isAuthenticated);
+  const cart = useCartStore(state => state.cart);
+  const clearCart = useCartStore(state => state.clearCart);
+  const createOrder = useOrderStore(state => state.createOrder);
+  const isAuthenticated = useAuthStore(state => state.isAuthenticated);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -24,9 +26,9 @@ export default function CheckoutPage() {
     city: '',
     district: '',
   });
-  const [paymentMethod, setPaymentMethod] = useState<'cod' | 'sslcommerz'>('cod');
+  const [paymentMethod, setPaymentMethod] = useState<'CASH_ON_DELIVERY' | 'SSL_COMMERZ'>('CASH_ON_DELIVERY');
 
-  const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const subtotal = cart.reduce((sum, item) => sum + (item.variant?.price || item.product.variants?.[0]?.price || 0) * item.quantity, 0);
   const shipping = subtotal > 500 ? 0 : 60;
   const total = subtotal + shipping;
 
@@ -34,40 +36,36 @@ export default function CheckoutPage() {
     setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!isAuthenticated) {
       toast.error('Please login to place order');
       navigate('/login');
       return;
     }
 
-    // Create order
-    const order = {
-      id: Date.now().toString(),
-      items: cart,
-      total,
-      status: 'pending' as const,
-      date: new Date().toISOString(),
-      address: {
-        id: Date.now().toString(),
-        ...formData,
-        isDefault: false,
-      },
+    if (cart.length === 0) {
+      toast.error('Your cart is empty');
+      navigate('/cart');
+      return;
+    }
+
+    const orderData = {
+      cartItemIds: cart.map(item => item.id), // Backend expects cartItemIds or directItems
+      shippingName: formData.name,
+      shippingPhone: formData.phone,
+      shippingAddress: formData.address,
+      shippingCity: formData.city,
+      shippingZip: formData.district, // Mapping district to zip for now if zip not present
       paymentMethod,
-      trackingSteps: [
-        { label: 'Order Placed', completed: true, date: new Date().toISOString() },
-        { label: 'Processing', completed: false },
-        { label: 'Shipped', completed: false },
-        { label: 'Delivered', completed: false },
-      ],
     };
 
-    addOrder(order);
-    clearCart();
-    toast.success('Order placed successfully!');
-    navigate('/orders');
+    const success = await createOrder(orderData);
+    if (success) {
+      clearCart();
+      navigate('/orders');
+    }
   };
 
   if (cart.length === 0) {
@@ -164,8 +162,8 @@ export default function CheckoutPage() {
               <CardContent>
                 <RadioGroup value={paymentMethod} onValueChange={(v) => setPaymentMethod(v as any)}>
                   <div className="flex items-center space-x-3 p-4 border rounded-xl hover:bg-muted/50 transition-colors">
-                    <RadioGroupItem value="cod" id="cod" />
-                    <Label htmlFor="cod" className="flex-1 cursor-pointer">
+                    <RadioGroupItem value="CASH_ON_DELIVERY" id="CASH_ON_DELIVERY" />
+                    <Label htmlFor="CASH_ON_DELIVERY" className="flex-1 cursor-pointer">
                       <div className="flex items-center gap-3">
                         <Wallet className="h-5 w-5 text-primary" />
                         <div>
@@ -176,12 +174,12 @@ export default function CheckoutPage() {
                     </Label>
                   </div>
                   <div className="flex items-center space-x-3 p-4 border rounded-xl hover:bg-muted/50 transition-colors">
-                    <RadioGroupItem value="sslcommerz" id="sslcommerz" />
-                    <Label htmlFor="sslcommerz" className="flex-1 cursor-pointer">
+                    <RadioGroupItem value="SSL_COMMERZ" id="SSL_COMMERZ" />
+                    <Label htmlFor="SSL_COMMERZ" className="flex-1 cursor-pointer">
                       <div className="flex items-center gap-3">
                         <CreditCard className="h-5 w-5 text-primary" />
                         <div>
-                          <p className="font-semibold">SSLCommerz</p>
+                          <p className="font-semibold">Online Payment (Coming Soon)</p>
                           <p className="text-sm text-muted-foreground">Pay with cards or mobile banking</p>
                         </div>
                       </div>
@@ -203,13 +201,13 @@ export default function CheckoutPage() {
                   {cart.map(item => (
                     <div key={item.id} className="flex justify-between text-sm">
                       <span className="text-muted-foreground">
-                        {item.name} x {item.quantity}
+                        {item.product.name} x {item.quantity}
                       </span>
-                      <span>৳{item.price * item.quantity}</span>
+                      <span>৳{(item.variant?.price || item.product.variants?.[0]?.price || 0) * item.quantity}</span>
                     </div>
                   ))}
                 </div>
-                
+
                 <div className="border-t pt-4 space-y-2">
                   <div className="flex justify-between text-muted-foreground">
                     <span>Subtotal</span>

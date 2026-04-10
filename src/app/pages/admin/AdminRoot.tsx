@@ -1,16 +1,25 @@
-import { Outlet, Link, useLocation } from 'react-router';
+import { Outlet, Link, useLocation, useNavigate } from 'react-router';
 import { LayoutDashboard, Users, ShoppingBag, Package, Settings, LogOut } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { Toaster } from '../../components/ui/sonner';
+import { useAuthStore } from '../../store/authStore';
 
 export default function AdminRoot() {
   const location = useLocation();
+  const navigate = useNavigate();
+  const logout = useAuthStore(state => state.logout);
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login');
+  };
 
   const navItems = [
     { icon: LayoutDashboard, label: 'Dashboard', path: '/admin' },
     { icon: Users, label: 'Users', path: '/admin/users' },
     { icon: ShoppingBag, label: 'Orders', path: '/admin/orders' },
     { icon: Package, label: 'Products', path: '/admin/products' },
+    { icon: Package, label: 'Categories', path: '/admin/categories' },
     { icon: Settings, label: 'Settings', path: '/admin/settings' },
   ];
 
@@ -41,12 +50,10 @@ export default function AdminRoot() {
           </nav>
 
           <div className="p-4 border-t border-border">
-            <Link to="/">
-              <Button variant="outline" className="w-full">
-                <LogOut className="h-4 w-4 mr-2" />
-                Exit Admin
-              </Button>
-            </Link>
+            <Button variant="outline" className="w-full" onClick={handleLogout}>
+              <LogOut className="h-4 w-4 mr-2" />
+              Logout
+            </Button>
           </div>
         </div>
       </aside>

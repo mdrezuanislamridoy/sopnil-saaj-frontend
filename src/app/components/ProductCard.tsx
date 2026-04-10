@@ -1,8 +1,9 @@
 import { Link } from 'react-router';
 import { motion } from 'motion/react';
 import { ShoppingCart, Heart, Star, Eye } from 'lucide-react';
-import { Product } from '../store/useStore';
-import { useStore } from '../store/useStore';
+import { Product, useProductStore } from '../store/productStore';
+import { useCartStore } from '../store/cartStore';
+import { useWishlistStore } from '../store/wishlistStore';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
 import { toast } from 'sonner';
@@ -13,17 +14,31 @@ interface ProductCardProps {
 }
 
 export default function ProductCard({ product }: ProductCardProps) {
-  const addToCart = useStore(state => state.addToCart);
-  const addToWishlist = useStore(state => state.addToWishlist);
-  const removeFromWishlist = useStore(state => state.removeFromWishlist);
-  const wishlist = useStore(state => state.wishlist);
+  const addToCart = useCartStore(state => state.addToCart);
+  const addToWishlist = useWishlistStore(state => state.addToWishlist);
+  const removeFromWishlist = useWishlistStore(state => state.removeFromWishlist);
+  const wishlist = useWishlistStore(state => state.wishlist);
+  
+  const categories = useProductStore(state => state.categories);
+  const categoryName = categories.find(c => c.id === product.categoryId)?.name || 'Uncategorized';
 
   const isInWishlist = wishlist.some(item => item.id === product.id);
 
+  const firstVariant = product.variants?.[0];
+  const price = firstVariant?.price ?? 0;
+  const originalPrice = firstVariant?.comparePrice;
+  const discount = originalPrice && Number(originalPrice) > Number(price)
+    ? Math.round(((Number(originalPrice) - Number(price)) / Number(originalPrice)) * 100)
+    : 0;
+
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
-    addToCart(product, 1);
-    toast.success('Added to cart!');
+    if (firstVariant) {
+      addToCart(product, 1, firstVariant.id);
+      toast.success('Added to cart!');
+    } else {
+      toast.error('Select a size first');
+    }
   };
 
   const handleToggleWishlist = (e: React.MouseEvent) => {
@@ -49,21 +64,20 @@ export default function ProductCard({ product }: ProductCardProps) {
           {/* Image Container */}
           <div className="relative aspect-[3/4] overflow-hidden bg-muted/30">
             <ImageWithFallback
-              src={product.image}
+              src={product.images?.[0]?.url || ''}
               alt={product.name}
               className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
             />
-            
-            {/* Badges */}
+
             <div className="absolute top-3 left-3 flex flex-col gap-2">
-              {product.discount && (
+              {discount > 0 && (
                 <Badge className="bg-destructive text-white">
-                  -{product.discount}%
+                  -{discount}%
                 </Badge>
               )}
-              {product.isNewArrival && (
+              {product.isFeatured && (
                 <Badge className="bg-secondary text-secondary-foreground">
-                  New
+                  Featured
                 </Badge>
               )}
             </div>
@@ -106,24 +120,24 @@ export default function ProductCard({ product }: ProductCardProps) {
           <div className="p-4">
             <div className="flex items-center gap-1 mb-2">
               <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
-              <span className="text-sm font-medium">{product.rating}</span>
-              <span className="text-sm text-muted-foreground">({product.reviews})</span>
+              <span className="text-sm font-medium">{product.avgRating || 0}</span>
+              <span className="text-sm text-muted-foreground">({product.reviewsCount || 0})</span>
             </div>
 
             <h3 className="font-semibold text-foreground mb-1 line-clamp-1 group-hover:text-primary transition-colors">
               {product.name}
             </h3>
-            <p className="bangla-font text-sm text-muted-foreground mb-3 line-clamp-1">
-              {product.nameBangla}
+            <p className="text-sm text-muted-foreground mb-3 line-clamp-1 capitalize">
+              {categoryName}
             </p>
 
             <div className="flex items-center gap-2">
               <span className="text-lg font-bold text-primary">
-                ৳{product.price}
+                ৳{price}
               </span>
-              {product.originalPrice && (
+              {originalPrice && (
                 <span className="text-sm text-muted-foreground line-through">
-                  ৳{product.originalPrice}
+                  ৳{originalPrice}
                 </span>
               )}
             </div>

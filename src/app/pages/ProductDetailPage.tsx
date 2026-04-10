@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router';
 import { motion } from 'motion/react';
-import { ShoppingCart, Heart, Star, Truck, RotateCcw, Shield, Minus, Plus, ArrowLeft } from 'lucide-react';
-import { mockProducts } from '../data/mockData';
-import { useStore } from '../store/useStore';
+import { ShoppingCart, Heart, Star, Truck, RotateCcw, Shield, Minus, Plus, ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useCartStore } from '../store/cartStore';
+import { useWishlistStore } from '../store/wishlistStore';
+import { useProductStore } from '../store/productStore';
+import { apiClient } from '../api/client';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
@@ -15,17 +17,59 @@ import { toast } from 'sonner';
 export default function ProductDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const product = mockProducts.find(p => p.id === id);
+  const { products, categories, fetchProducts } = useProductStore();
+  const product = products.find(p => p.id === id);
+  const categoryName = categories.find(c => c.id === product?.categoryId)?.name || 'Uncategorized';
   
   const [selectedImage, setSelectedImage] = useState(0);
-  const [selectedSize, setSelectedSize] = useState('');
-  const [selectedColor, setSelectedColor] = useState('');
+  const [selectedVariantId, setSelectedVariantId] = useState<string>('');
   const [quantity, setQuantity] = useState(1);
+  const [reviews, setReviews] = useState<any[]>([]);
+  const [reviewsLoading, setReviewsLoading] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalReviews, setTotalReviews] = useState(0);
+  const reviewsPerPage = 5;
 
-  const addToCart = useStore(state => state.addToCart);
-  const addToWishlist = useStore(state => state.addToWishlist);
-  const removeFromWishlist = useStore(state => state.removeFromWishlist);
-  const wishlist = useStore(state => state.wishlist);
+  const addToCart = useCartStore(state => state.addToCart);
+  const addToWishlist = useWishlistStore(state => state.addToWishlist);
+  const removeFromWishlist = useWishlistStore(state => state.removeFromWishlist);
+  const wishlist = useWishlistStore(state => state.wishlist);
+
+  useEffect(() => {
+    if (products.length === 0) {
+      fetchProducts();
+    }
+  }, [fetchProducts, products.length]);
+
+  useEffect(() => {
+    if (product?.variants?.length) {
+      setSelectedVariantId(product.variants[0].id);
+    }
+  }, [product]);
+
+  useEffect(() => {
+    if (id) {
+      fetchReviews();
+    }
+  }, [id, currentPage]);
+
+  const fetchReviews = async () => {
+    if (!id) return;
+    setReviewsLoading(true);
+    try {
+      const { data } = await apiClient.get(`/products/${id}/reviews`, {
+        params: { page: currentPage, limit: reviewsPerPage }
+      });
+      setReviews(data.data.reviews || []);
+      setTotalPages(data.data.pagination?.totalPages || 1);
+      setTotalReviews(data.data.pagination?.totalReviews || 0);
+    } catch (error) {
+      console.error('Failed to fetch reviews', error);
+    } finally {
+      setReviewsLoading(false);
+    }
+  };
 
   if (!product) {
     return (
@@ -40,23 +84,27 @@ export default function ProductDetailPage() {
     );
   }
 
+  const selectedVariant = product.variants?.find(v => v.id === selectedVariantId) || product.variants?.[0];
   const isInWishlist = wishlist.some(item => item.id === product.id);
-  const productImages = product.images || [product.image];
-  const similarProducts = mockProducts
-    .filter(p => p.category === product.category && p.id !== product.id)
+  const productImages = product.images || [];
+  const similarProducts = products
+    .filter(p => p.categoryId === product.categoryId && p.id !== product.id)
     .slice(0, 4);
 
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric'
+    });
+  };
+
   const handleAddToCart = () => {
-    if (product.sizes && product.sizes.length > 0 && !selectedSize) {
-      toast.error('Please select a size');
+    if (!selectedVariantId) {
+      toast.error('Please select a size/variant');
       return;
     }
-    if (product.colors && product.colors.length > 0 && !selectedColor) {
-      toast.error('Please select a color');
-      return;
-    }
-    addToCart(product, quantity, selectedSize, selectedColor);
-    toast.success('Added to cart!');
+    addToCart(product, quantity, selectedVariantId);
   };
 
   const handleBuyNow = () => {
@@ -67,10 +115,8 @@ export default function ProductDetailPage() {
   const handleToggleWishlist = () => {
     if (isInWishlist) {
       removeFromWishlist(product.id);
-      toast.success('Removed from wishlist');
     } else {
       addToWishlist(product);
-      toast.success('Added to wishlist!');
     }
   };
 
@@ -96,14 +142,14 @@ export default function ProductDetailPage() {
               className="relative aspect-square rounded-3xl overflow-hidden bg-muted/30"
             >
               <ImageWithFallback
-                src={productImages[selectedImage]}
+                src={productImages[selectedImage]?.url || ''}
                 alt={product.name}
                 className="w-full h-full object-cover"
               />
               
-              {product.discount && (
-                <Badge className="absolute top-4 left-4 bg-destructive text-white">
-                  -{product.discount}% OFF
+              {selectedVariant?.comparePrice && selectedVariant.comparePrice > selectedVariant.price && (
+                <Badge className="absolute top-4 left-4 bg-destructive text-white border-none">
+                  -{Math.round(((selectedVariant.comparePrice - selectedVariant.price) / selectedVariant.comparePrice) * 100)}% OFF
                 </Badge>
               )}
             </motion.div>
@@ -121,7 +167,7 @@ export default function ProductDetailPage() {
                     }`}
                   >
                     <ImageWithFallback
-                      src={img}
+                      src={img.url}
                       alt={`${product.name} ${index + 1}`}
                       className="w-full h-full object-cover"
                     />
@@ -137,12 +183,12 @@ export default function ProductDetailPage() {
               <div className="flex items-center gap-2 mb-2">
                 <div className="flex items-center gap-1">
                   <Star className="h-5 w-5 fill-yellow-400 text-yellow-400" />
-                  <span className="font-semibold">{product.rating}</span>
-                  <span className="text-muted-foreground">({product.reviews} reviews)</span>
+                  <span className="font-semibold">{product.avgRating || 0}</span>
+                  <span className="text-muted-foreground">({product.reviewsCount || 0} reviews)</span>
                 </div>
-                {product.inStock ? (
+                {selectedVariant && selectedVariant.stock > 0 ? (
                   <Badge variant="outline" className="text-green-600 border-green-600">
-                    In Stock
+                    In Stock ({selectedVariant.stock})
                   </Badge>
                 ) : (
                   <Badge variant="outline" className="text-red-600 border-red-600">
@@ -151,24 +197,21 @@ export default function ProductDetailPage() {
                 )}
               </div>
 
-              <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-2">
+              <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
                 {product.name}
               </h1>
-              <p className="bangla-font text-xl text-muted-foreground mb-4">
-                {product.nameBangla}
-              </p>
 
               <div className="flex items-baseline gap-3 mb-6">
                 <span className="text-4xl font-bold text-primary">
-                  ৳{product.price}
+                  ৳{selectedVariant?.price || 0}
                 </span>
-                {product.originalPrice && (
+                {selectedVariant?.comparePrice && selectedVariant.comparePrice > selectedVariant.price && (
                   <>
                     <span className="text-2xl text-muted-foreground line-through">
-                      ৳{product.originalPrice}
+                      ৳{selectedVariant.comparePrice}
                     </span>
-                    <Badge className="bg-destructive text-white">
-                      Save ৳{product.originalPrice - product.price}
+                    <Badge className="bg-destructive text-white border-none">
+                      Save ৳{selectedVariant.comparePrice - selectedVariant.price}
                     </Badge>
                   </>
                 )}
@@ -176,37 +219,18 @@ export default function ProductDetailPage() {
             </div>
 
             {/* Size Selection */}
-            {product.sizes && product.sizes.length > 0 && (
+            {product.variants && product.variants.length > 0 && (
               <div>
                 <label className="block font-semibold mb-3">Select Size</label>
                 <div className="flex flex-wrap gap-2">
-                  {product.sizes.map(size => (
+                  {product.variants.map(variant => (
                     <Button
-                      key={size}
-                      variant={selectedSize === size ? 'default' : 'outline'}
-                      onClick={() => setSelectedSize(size)}
+                      key={variant.id}
+                      variant={selectedVariantId === variant.id ? 'default' : 'outline'}
+                      onClick={() => setSelectedVariantId(variant.id)}
                       className="min-w-[60px]"
                     >
-                      {size}
-                    </Button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Color Selection */}
-            {product.colors && product.colors.length > 0 && (
-              <div>
-                <label className="block font-semibold mb-3">Select Color</label>
-                <div className="flex flex-wrap gap-2">
-                  {product.colors.map(color => (
-                    <Button
-                      key={color}
-                      variant={selectedColor === color ? 'default' : 'outline'}
-                      onClick={() => setSelectedColor(color)}
-                      className="min-w-[100px]"
-                    >
-                      {color}
+                      {variant.size}
                     </Button>
                   ))}
                 </div>
@@ -230,7 +254,7 @@ export default function ProductDetailPage() {
                   variant="outline"
                   size="icon"
                   onClick={() => setQuantity(quantity + 1)}
-                  disabled={quantity >= 10}
+                  disabled={quantity >= 10 || (selectedVariant && quantity >= selectedVariant.stock)}
                 >
                   <Plus className="h-4 w-4" />
                 </Button>
@@ -243,7 +267,7 @@ export default function ProductDetailPage() {
                 size="lg"
                 className="flex-1"
                 onClick={handleAddToCart}
-                disabled={!product.inStock}
+                disabled={!selectedVariant || selectedVariant.stock <= 0}
               >
                 <ShoppingCart className="h-5 w-5 mr-2" />
                 Add to Cart
@@ -262,7 +286,7 @@ export default function ProductDetailPage() {
               variant="secondary"
               className="w-full"
               onClick={handleBuyNow}
-              disabled={!product.inStock}
+              disabled={!selectedVariant || selectedVariant.stock <= 0}
             >
               Buy Now
             </Button>
@@ -319,13 +343,13 @@ export default function ProductDetailPage() {
                 <h3 className="font-semibold text-lg mb-3">Customer Reviews</h3>
                 <div className="flex items-center gap-4 mb-6">
                   <div className="text-center">
-                    <div className="text-4xl font-bold text-primary">{product.rating}</div>
+                    <div className="text-4xl font-bold text-primary">{product.avgRating || 0}</div>
                     <div className="flex items-center gap-1 mt-1">
                       {Array.from({ length: 5 }).map((_, i) => (
                         <Star
                           key={i}
                           className={`h-4 w-4 ${
-                            i < Math.floor(product.rating)
+                            i < Math.floor(product.avgRating || 0)
                               ? 'fill-yellow-400 text-yellow-400'
                               : 'text-gray-300'
                           }`}
@@ -333,11 +357,77 @@ export default function ProductDetailPage() {
                       ))}
                     </div>
                     <p className="text-sm text-muted-foreground mt-1">
-                      {product.reviews} reviews
+                      {totalReviews} reviews
                     </p>
                   </div>
                 </div>
-                <p className="text-muted-foreground">Reviews coming soon...</p>
+                
+                {reviewsLoading ? (
+                  <p className="text-muted-foreground">Loading reviews...</p>
+                ) : reviews.length === 0 ? (
+                  <p className="text-muted-foreground">No reviews yet. Be the first to review!</p>
+                ) : (
+                  <>
+                    <div className="space-y-4">
+                      {reviews.map((review) => (
+                        <div key={review.id} className="border-b pb-4 last:border-b-0">
+                          <div className="flex items-start gap-3">
+                            <ImageWithFallback
+                              src={review.user.profilePic || ''}
+                              alt={review.user.name}
+                              className="w-10 h-10 rounded-full object-cover"
+                            />
+                            <div className="flex-1">
+                              <div className="flex items-center justify-between mb-1">
+                                <h4 className="font-semibold">{review.user.name}</h4>
+                                <span className="text-xs text-muted-foreground">
+                                  {formatDate(review.createdAt)}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-1 mb-2">
+                                {Array.from({ length: 5 }).map((_, i) => (
+                                  <Star
+                                    key={i}
+                                    className={`h-3.5 w-3.5 ${
+                                      i < review.rating
+                                        ? 'fill-yellow-400 text-yellow-400'
+                                        : 'text-gray-300'
+                                    }`}
+                                  />
+                                ))}
+                              </div>
+                              <p className="text-sm text-muted-foreground">{review.comment}</p>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    
+                    {totalPages > 1 && (
+                      <div className="flex items-center justify-center gap-2 mt-6">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                          disabled={currentPage === 1}
+                        >
+                          <ChevronLeft className="h-4 w-4" />
+                        </Button>
+                        <span className="text-sm text-muted-foreground">
+                          Page {currentPage} of {totalPages}
+                        </span>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                          disabled={currentPage === totalPages}
+                        >
+                          <ChevronRight className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    )}
+                  </>
+                )}
               </CardContent>
             </Card>
           </TabsContent>
@@ -376,8 +466,8 @@ export default function ProductDetailPage() {
               Similar Products
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {similarProducts.map(product => (
-                <ProductCard key={product.id} product={product} />
+              {similarProducts.map(p => (
+                <ProductCard key={p.id} product={p} />
               ))}
             </div>
           </div>

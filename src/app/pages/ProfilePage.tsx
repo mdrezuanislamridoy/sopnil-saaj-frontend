@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router';
 import { motion } from 'motion/react';
-import { User, Mail, Phone, MapPin, Lock, LogOut } from 'lucide-react';
-import { useStore } from '../store/useStore';
+import { User as UserIcon, Mail, Phone, Lock, LogOut } from 'lucide-react';
+import { useAuthStore } from '../store/authStore';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Input } from '../components/ui/input';
@@ -12,10 +12,7 @@ import { toast } from 'sonner';
 
 export default function ProfilePage() {
   const navigate = useNavigate();
-  const user = useStore(state => state.user);
-  const isAuthenticated = useStore(state => state.isAuthenticated);
-  const logout = useStore(state => state.logout);
-  const updateUser = useStore(state => state.updateUser);
+  const { user, isAuthenticated, logout, fetchProfile } = useAuthStore();
 
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({
@@ -24,19 +21,32 @@ export default function ProfilePage() {
     phone: user?.phone || '',
   });
 
-  if (!isAuthenticated || !user) {
-    navigate('/login');
-    return null;
-  }
+  useEffect(() => {
+    if (!isAuthenticated) {
+      navigate('/login');
+    } else if (!user) {
+      fetchProfile();
+    }
+  }, [isAuthenticated, user, fetchProfile, navigate]);
+
+  useEffect(() => {
+    if (user) {
+      setFormData({
+        name: user.name || '',
+        email: user.email || '',
+        phone: user.phone || '',
+      });
+    }
+  }, [user]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
-  const handleSave = () => {
-    updateUser(formData);
+  const handleSave = async () => {
+    // In a real app, you would call an updateProfile API here
+    toast.success('Profile update logic placeholder');
     setIsEditing(false);
-    toast.success('Profile updated successfully!');
   };
 
   const handleLogout = () => {
@@ -44,6 +54,14 @@ export default function ProfilePage() {
     toast.success('Logged out successfully');
     navigate('/');
   };
+
+  if (!isAuthenticated || !user) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -66,10 +84,10 @@ export default function ProfilePage() {
           {/* Sidebar */}
           <Card>
             <CardContent className="p-6 text-center">
-              <Avatar className="h-24 w-24 mx-auto mb-4">
-                <AvatarImage src={user.avatar} />
+              <Avatar className="h-24 w-24 mx-auto mb-4 border-2 border-primary/20">
+                <AvatarImage src={user.avatar || ''} />
                 <AvatarFallback className="text-2xl bg-primary text-primary-foreground">
-                  {user.name.charAt(0).toUpperCase()}
+                  {user.name?.charAt(0).toUpperCase() || 'U'}
                 </AvatarFallback>
               </Avatar>
               <h3 className="font-semibold text-lg mb-1">{user.name}</h3>
@@ -84,7 +102,7 @@ export default function ProfilePage() {
                 </Button>
                 <Button
                   variant="outline"
-                  className="w-full text-destructive hover:text-destructive"
+                  className="w-full text-destructive hover:text-destructive hover:bg-destructive/10"
                   onClick={handleLogout}
                 >
                   <LogOut className="h-4 w-4 mr-2" />
@@ -112,7 +130,7 @@ export default function ProfilePage() {
                 <div>
                   <Label htmlFor="name">Full Name</Label>
                   <div className="relative">
-                    <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <UserIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
                       id="name"
                       name="name"
