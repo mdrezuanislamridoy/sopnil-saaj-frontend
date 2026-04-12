@@ -1,7 +1,8 @@
 import axios, { AxiosError } from 'axios';
 
 // Vite env path for base URL. Fallback to localhost:9088
-const baseURL = import.meta.env.VITE_API_URL || 'http://localhost:9088';
+const baseURL =
+  import.meta.env.VITE_API_URL || "https://sopnil-saaj-backend.onrender.com";
 
 export const apiClient = axios.create({
   baseURL,
