@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { apiClient } from '../api/client';
+import { apiClient, getErrorMessage } from '../api/client';
 import { useAuthStore } from './authStore';
 import { toast } from 'sonner';
 import { CartItem } from './cartStore';
@@ -37,7 +37,8 @@ interface OrderState {
   orders: Order[];
   currentOrder: Order | null;
   isLoading: boolean;
-  
+  error: string | null;
+
   fetchMyOrders: () => Promise<void>;
   fetchAllOrders: () => Promise<void>;
   fetchOrderById: (id: string) => Promise<void>;
@@ -49,42 +50,45 @@ export const useOrderStore = create<OrderState>((set, get) => ({
   orders: [],
   currentOrder: null,
   isLoading: false,
+  error: null,
 
   fetchMyOrders: async () => {
     const isAuth = useAuthStore.getState().isAuthenticated;
     if (!isAuth) return;
-    
-    set({ isLoading: true });
+
+    set({ isLoading: true, error: null });
     try {
       const response = await apiClient.get('/orders/my');
       set({ orders: response.data?.data || response.data || [], isLoading: false });
     } catch (error) {
-      console.error('Failed to fetch orders', error);
-      set({ isLoading: false });
+      const msg = getErrorMessage(error, 'Failed to load orders');
+      console.error('Failed to fetch orders:', msg);
+      set({ isLoading: false, error: msg });
     }
   },
 
   fetchAllOrders: async () => {
-    set({ isLoading: true });
+    set({ isLoading: true, error: null });
     try {
-      const response = await apiClient.get('/orders');
+      const response = await apiClient.get('/orders/admin/all');
       set({ orders: response.data?.data || response.data || [], isLoading: false });
     } catch (error) {
-      console.error('Failed to fetch all orders', error);
-      set({ isLoading: false });
+      const msg = getErrorMessage(error, 'Failed to load orders');
+      console.error('Failed to fetch all orders:', msg);
+      set({ isLoading: false, error: msg });
     }
   },
 
   updateOrderStatus: async (id, status) => {
     try {
-      await apiClient.patch(`/orders/${id}/status`, { status });
+      await apiClient.patch(`/orders/admin/${id}/status`, { status });
       set({
-        orders: get().orders.map(o => o.id === id ? { ...o, status: status as any } : o)
+        orders: get().orders.map(o => o.id === id ? { ...o, status: status as any } : o),
       });
       toast.success('Order status updated');
       return true;
     } catch (error) {
-      toast.error('Failed to update status');
+      toast.error(getErrorMessage(error, 'Failed to update status'));
       return false;
     }
   },
@@ -92,29 +96,32 @@ export const useOrderStore = create<OrderState>((set, get) => ({
   fetchOrderById: async (id: string) => {
     const isAuth = useAuthStore.getState().isAuthenticated;
     if (!isAuth) return;
-    
-    set({ isLoading: true, currentOrder: null });
+
+    set({ isLoading: true, currentOrder: null, error: null });
     try {
       const response = await apiClient.get(`/orders/my/${id}`);
       set({ currentOrder: response.data?.data || response.data, isLoading: false });
     } catch (error) {
-      console.error('Failed to fetch order', error);
-      set({ isLoading: false });
+      const msg = getErrorMessage(error, 'Failed to load order');
+      console.error('Failed to fetch order:', msg);
+      set({ isLoading: false, error: msg });
     }
   },
 
   createOrder: async (orderData) => {
-    set({ isLoading: true });
+    set({ isLoading: true, error: null });
     try {
       await apiClient.post('/orders', orderData);
+      await get().fetchMyOrders();
       set({ isLoading: false });
       toast.success('Order placed successfully!');
       return true;
     } catch (error) {
-      console.error('Failed to create order', error);
-      toast.error('Failed to place order. Please try again.');
-      set({ isLoading: false });
+      const msg = getErrorMessage(error, 'Failed to place order. Please try again.');
+      console.error('Failed to create order:', msg);
+      toast.error(msg);
+      set({ isLoading: false, error: msg });
       return false;
     }
-  }
+  },
 }));

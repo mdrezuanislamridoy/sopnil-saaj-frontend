@@ -35,7 +35,6 @@ export default function ProductCard({ product }: ProductCardProps) {
     e.preventDefault();
     if (firstVariant) {
       addToCart(product, 1, firstVariant.id);
-      toast.success('Added to cart!');
     } else {
       toast.error('Select a size first');
     }
@@ -45,10 +44,8 @@ export default function ProductCard({ product }: ProductCardProps) {
     e.preventDefault();
     if (isInWishlist) {
       removeFromWishlist(product.id);
-      toast.success('Removed from wishlist');
     } else {
       addToWishlist(product);
-      toast.success('Added to wishlist!');
     }
   };
 

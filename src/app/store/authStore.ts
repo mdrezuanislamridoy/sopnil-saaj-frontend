@@ -1,7 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { apiClient } from '../api/client';
-import { AxiosError } from 'axios';
+import { apiClient, getErrorMessage } from '../api/client';
 import { toast } from 'sonner';
 
 export interface User {
@@ -18,10 +17,15 @@ interface AuthState {
   token: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  verificationToken: string | null;
   
   // Actions
   login: (credentials: any) => Promise<boolean>;
-  register: (data: any) => Promise<boolean>;
+  register: (data: any) => Promise<{ success: boolean; token?: string }>;
+  verifyEmail: (code: string, token: string) => Promise<boolean>;
+  resendVerification: (email: string) => Promise<{ success: boolean; token?: string }>;
+  forgotPassword: (email: string) => Promise<{ success: boolean; token?: string }>;
+  resetPassword: (code: string, token: string, newPassword: string) => Promise<boolean>;
   logout: () => Promise<void>;
   fetchProfile: () => Promise<void>;
   setToken: (token: string) => void;
@@ -34,16 +38,15 @@ export const useAuthStore = create<AuthState>()(
       token: null,
       isAuthenticated: false,
       isLoading: false,
+      verificationToken: null,
 
       login: async (credentials) => {
         set({ isLoading: true });
         try {
-          // The backend LoginDto structure (email, password)
           const response = await apiClient.post('/auth/login', credentials);
-          // Backend response structure might vary, adjust according to actual backend response
           const token = response.data?.data?.accessToken || response.data?.accessToken;
           const user = response.data?.data?.user || response.data?.user;
-          
+
           if (token) {
             set({ token, isAuthenticated: true, user, isLoading: false });
             toast.success('Logged in successfully!');
@@ -51,8 +54,7 @@ export const useAuthStore = create<AuthState>()(
           }
           throw new Error('Invalid response');
         } catch (error) {
-          const err = error as AxiosError<{ message: string }>;
-          toast.error(err.response?.data?.message || 'Login failed');
+          toast.error(getErrorMessage(error, 'Login failed'));
           set({ isLoading: false, isAuthenticated: false });
           return false;
         }
@@ -62,15 +64,68 @@ export const useAuthStore = create<AuthState>()(
         set({ isLoading: true });
         try {
           const response = await apiClient.post('/auth/register', data);
-          toast.success('Registration successful! Please login.');
+          const token = response.data?.data?.token;
+          set({ isLoading: false, verificationToken: token });
+          return { success: true, token };
+        } catch (error) {
+          toast.error(getErrorMessage(error, 'Registration failed'));
           set({ isLoading: false });
+          return { success: false };
+        }
+      },
+
+      verifyEmail: async (code: string, token: string) => {
+        set({ isLoading: true });
+        try {
+          await apiClient.post('/auth/verify-email', { code, token });
+          set({ isLoading: false, verificationToken: null });
+          toast.success('Email verified successfully! Please login.');
           return true;
         } catch (error) {
-          const err = error as AxiosError<{ message: string | string[] }>;
-          const msg = Array.isArray(err.response?.data?.message) 
-            ? err.response?.data?.message[0] 
-            : err.response?.data?.message;
-          toast.error(msg || 'Registration failed');
+          toast.error(getErrorMessage(error, 'Verification failed'));
+          set({ isLoading: false });
+          return false;
+        }
+      },
+
+      resendVerification: async (email: string) => {
+        set({ isLoading: true });
+        try {
+          const response = await apiClient.post('/auth/resend-verification', { email });
+          const token = response.data?.data?.token;
+          set({ isLoading: false, verificationToken: token });
+          toast.success('Verification code resent!');
+          return { success: true, token };
+        } catch (error) {
+          toast.error(getErrorMessage(error, 'Failed to resend code'));
+          set({ isLoading: false });
+          return { success: false };
+        }
+      },
+
+      forgotPassword: async (email: string) => {
+        set({ isLoading: true });
+        try {
+          const response = await apiClient.post('/auth/forgot-password', { email });
+          const token = response.data?.data?.token;
+          set({ isLoading: false });
+          return { success: true, token };
+        } catch (error) {
+          toast.error(getErrorMessage(error, 'Failed to send reset code'));
+          set({ isLoading: false });
+          return { success: false };
+        }
+      },
+
+      resetPassword: async (code: string, token: string, newPassword: string) => {
+        set({ isLoading: true });
+        try {
+          await apiClient.post('/auth/reset-password', { code, token, newPassword });
+          set({ isLoading: false });
+          toast.success('Password reset successfully! Please login.');
+          return true;
+        } catch (error) {
+          toast.error(getErrorMessage(error, 'Failed to reset password'));
           set({ isLoading: false });
           return false;
         }
@@ -80,10 +135,9 @@ export const useAuthStore = create<AuthState>()(
         try {
           await apiClient.post('/auth/logout');
         } catch (e) {
-          // Ignore error, maybe token already expired
+          // Ignore error
         } finally {
           set({ user: null, token: null, isAuthenticated: false });
-          // Clear Cart and Wishlist locally
           localStorage.removeItem('cart-store');
           localStorage.removeItem('wishlist-store');
           toast.success('Logged out successfully');
@@ -110,11 +164,11 @@ export const useAuthStore = create<AuthState>()(
       }
     }),
     {
-      name: 'auth-store', // Persist auth info in local storage
+      name: 'auth-store',
       partialize: (state) => ({ 
         token: state.token, 
         isAuthenticated: state.isAuthenticated 
-      }), // only persist token & auth status, fetch profile on load
+      }),
     }
   )
 );

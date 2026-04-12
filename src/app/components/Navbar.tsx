@@ -1,27 +1,27 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
-import { motion, AnimatePresence } from 'motion/react';
-import { ShoppingCart, Heart, User, Search, Menu, X } from 'lucide-react';
-import { useCartStore } from '../store/cartStore';
-import { useWishlistStore } from '../store/wishlistStore';
-import { useAuthStore } from '../store/authStore';
-import { useProductStore } from '../store/productStore';
-import { Button } from './ui/button';
-import { Input } from './ui/input';
-import { Badge } from './ui/badge';
-import { Sheet, SheetContent, SheetTrigger } from './ui/sheet';
+import { useState } from "react";
+import { Link, useNavigate } from "react-router";
+import { motion, AnimatePresence } from "motion/react";
+import { ShoppingCart, Heart, User, Search, Menu, X } from "lucide-react";
+import { useCartStore } from "../store/cartStore";
+import { useWishlistStore } from "../store/wishlistStore";
+import { useAuthStore } from "../store/authStore";
+import { useProductStore } from "../store/productStore";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
+import { Badge } from "./ui/badge";
+import { Sheet, SheetContent, SheetTrigger } from "./ui/sheet";
 
 export default function Navbar() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const cart = useCartStore(state => state.cart);
-  const wishlist = useWishlistStore(state => state.wishlist);
-  const isAuthenticated = useAuthStore(state => state.isAuthenticated);
-  const user = useAuthStore(state => state.user);
-  const categories = useProductStore(state => state.categories);
+  const [searchQuery, setSearchQuery] = useState("");
+  const cart = useCartStore((state) => state.cart);
+  const wishlist = useWishlistStore((state) => state.wishlist);
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const user = useAuthStore((state) => state.user);
+  const categories = useProductStore((state) => state.categories);
   const navigate = useNavigate();
 
-  const isAdmin = user?.role === 'ADMIN';
+  const isAdmin = user?.role === "ADMIN";
 
   const cartItemsCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
@@ -30,18 +30,18 @@ export default function Navbar() {
     if (searchQuery.trim()) {
       navigate(`/products?search=${searchQuery}`);
       setIsSearchOpen(false);
-      setSearchQuery('');
+      setSearchQuery("");
     }
   };
 
   const navLinks = [
-    { name: 'Home', path: '/' },
-    ...categories.slice(0, 4).map(cat => ({
+    { name: "Home", path: "/" },
+    ...categories.slice(0, 4).map((cat) => ({
       name: cat.name,
-      path: `/products?categoryId=${cat.id}`
+      path: `/products?categoryId=${cat.id}`,
     })),
-    { name: 'About', path: '/about' },
-    { name: 'Contact', path: '/contact' },
+    { name: "About", path: "/about" },
+    { name: "Contact", path: "/contact" },
   ];
 
   return (
@@ -50,17 +50,12 @@ export default function Navbar() {
         <div className="flex items-center justify-between h-16 md:h-20">
           {/* Logo */}
           <Link to="/" className="flex flex-col items-start">
-            <span className="bangla-font text-xl md:text-2xl font-bold text-primary">
-              স্বপ্নিল সাজ
-            </span>
-            <span className="english-font text-[10px] md:text-xs text-muted-foreground tracking-wider">
-              Dreamy Fashion
-            </span>
+            <img src="/logo2.png" alt="" className="h-10 w-40" />
           </Link>
 
           {/* Desktop Navigation */}
           <div className="hidden lg:flex items-center space-x-8">
-            {navLinks.map(link => (
+            {navLinks.map((link) => (
               <Link
                 key={link.path}
                 to={link.path}
@@ -109,7 +104,11 @@ export default function Navbar() {
             </Link>
 
             {/* User */}
-            <Link to={isAuthenticated ? (isAdmin ? "/admin" : "/profile") : "/login"}>
+            <Link
+              to={
+                isAuthenticated ? (isAdmin ? "/admin" : "/profile") : "/login"
+              }
+            >
               <Button variant="ghost" size="icon">
                 <User className="h-5 w-5" />
               </Button>
@@ -133,7 +132,7 @@ export default function Navbar() {
                     </span>
                   </Link>
                   <div className="flex flex-col gap-4">
-                    {navLinks.map(link => (
+                    {navLinks.map((link) => (
                       <Link
                         key={link.path}
                         to={link.path}
@@ -154,7 +153,7 @@ export default function Navbar() {
           {isSearchOpen && (
             <motion.div
               initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
+              animate={{ height: "auto", opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
               transition={{ duration: 0.2 }}
               className="overflow-hidden"

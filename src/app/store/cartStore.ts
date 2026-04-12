@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { apiClient } from '../api/client';
+import { apiClient, getErrorMessage } from '../api/client';
 import { useAuthStore } from './authStore';
 import { Product, ProductVariant } from './productStore';
 import { toast } from 'sonner';
@@ -17,6 +17,7 @@ export interface CartItem {
 interface CartState {
   cart: CartItem[];
   isLoading: boolean;
+  error: string | null;
 
   fetchCart: () => Promise<void>;
   addToCart: (product: Product, quantity?: number, variantId?: string) => Promise<void>;
@@ -31,6 +32,7 @@ export const useCartStore = create<CartState>()(
     (set, get) => ({
       cart: [],
       isLoading: false,
+      error: null,
 
       fetchCart: async () => {
         const isAuth = useAuthStore.getState().isAuthenticated;
@@ -38,18 +40,17 @@ export const useCartStore = create<CartState>()(
           set({ cart: [] });
           return;
         }
-        
-        set({ isLoading: true });
+
+        set({ isLoading: true, error: null });
         try {
           const response = await apiClient.get('/cart');
-          // Backend returns { success: true, message: "...", data: { id, items: [...], ... } }
           const cartData = response.data?.data || response.data;
           const items = cartData?.items || [];
-          
           set({ cart: items, isLoading: false });
         } catch (error) {
-          console.error('Failed to fetch cart', error);
-          set({ isLoading: false });
+          const msg = getErrorMessage(error, 'Failed to load cart');
+          console.error('Failed to fetch cart:', msg);
+          set({ isLoading: false, error: msg });
         }
       },
 
@@ -71,14 +72,14 @@ export const useCartStore = create<CartState>()(
           await apiClient.post('/cart/items', {
             productId: product.id,
             variantId: vId,
-            quantity
+            quantity,
           });
-          // Directly fetch the accurate state from API
           await get().fetchCart();
           toast.success('Added to cart');
         } catch (error) {
-          console.error('Failed to add to backend cart', error);
-          toast.error('Failed to add item to cart');
+          const msg = getErrorMessage(error, 'Failed to add item to cart');
+          console.error('Failed to add to backend cart:', msg);
+          toast.error(msg);
           set({ isLoading: false });
         }
       },
@@ -86,19 +87,19 @@ export const useCartStore = create<CartState>()(
       removeFromCart: async (itemId) => {
         const isAuth = useAuthStore.getState().isAuthenticated;
         if (!isAuth) return;
-        
-        try {
-          // Optimistically remove from UI
-          const previousCart = get().cart;
-          set({ cart: previousCart.filter(item => item.id !== itemId) });
 
+        // Optimistically remove from UI
+        const previousCart = get().cart;
+        set({ cart: previousCart.filter(item => item.id !== itemId) });
+
+        try {
           await apiClient.delete(`/cart/items/${itemId}`);
-          // Re-fetch to be safe and ensure everything is synced
           await get().fetchCart();
         } catch (error) {
-          console.error('Failed to remove from backend cart', error);
-          toast.error('Failed to remove item');
-          // Revert if failed
+          const msg = getErrorMessage(error, 'Failed to remove item');
+          console.error('Failed to remove from backend cart:', msg);
+          toast.error(msg);
+          // Revert on failure
           await get().fetchCart();
         }
       },
@@ -106,19 +107,20 @@ export const useCartStore = create<CartState>()(
       updateCartQuantity: async (itemId, quantity) => {
         const isAuth = useAuthStore.getState().isAuthenticated;
         if (!isAuth) return;
-        
-        try {
-          // Optimistically update UI
-          set({
-            cart: get().cart.map(item =>
-              item.id === itemId ? { ...item, quantity } : item
-            )
-          });
 
+        // Optimistically update UI
+        set({
+          cart: get().cart.map(item =>
+            item.id === itemId ? { ...item, quantity } : item
+          ),
+        });
+
+        try {
           await apiClient.patch(`/cart/items/${itemId}`, { quantity });
-          // No need to full fetch if simple quantity change, but can do if desired
         } catch (error) {
-          console.error('Failed to update backend cart quantity', error);
+          const msg = getErrorMessage(error, 'Failed to update quantity');
+          console.error('Failed to update backend cart quantity:', msg);
+          toast.error(msg);
           await get().fetchCart(); // Revert on failure
         }
       },
@@ -134,15 +136,18 @@ export const useCartStore = create<CartState>()(
           set({ cart: [] });
           await apiClient.delete('/cart');
         } catch (error) {
-          console.error('Failed to clear backend cart', error);
+          const msg = getErrorMessage(error, 'Failed to clear cart');
+          console.error('Failed to clear backend cart:', msg);
           await get().fetchCart();
         }
       },
 
-      clearLocalCart: () => set({ cart: [] })
+      clearLocalCart: () => set({ cart: [], error: null }),
     }),
     {
       name: 'cart-store',
     }
   )
 );
+
+

@@ -6,6 +6,8 @@ export interface DashboardStats {
   totalProducts: number;
   totalRevenue: number;
   recentOrders: any[];
+  monthlyRevenue: Array<{ month: string; revenue: number }>;
+  monthlyOrders: Array<{ month: string; orders: number }>;
 }
 
 export interface User {

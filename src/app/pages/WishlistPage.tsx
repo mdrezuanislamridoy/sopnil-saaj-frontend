@@ -14,19 +14,16 @@ export default function WishlistPage() {
   const addToCart = useCartStore(state => state.addToCart);
 
   const handleAddToCart = (product: any) => {
-    // We add with the first variant as default from wishlist
     const variantId = product.variants?.[0]?.id;
     if (!variantId) {
       toast.error('Could not find product variant');
       return;
     }
     addToCart(product, 1, variantId);
-    toast.success('Added to cart!');
   };
 
   const handleRemove = (productId: string) => {
     removeFromWishlist(productId);
-    toast.success('Removed from wishlist');
   };
 
   if (wishlist.length === 0) {

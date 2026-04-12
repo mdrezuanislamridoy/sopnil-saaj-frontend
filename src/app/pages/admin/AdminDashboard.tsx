@@ -33,10 +33,12 @@ export default function AdminDashboard() {
     { icon: Package, label: 'Products', value: stats?.totalProducts.toString() || '0', change: '+5%', color: 'text-orange-600' },
   ];
 
-  const revenueData = [
-    { month: 'Last Mo', revenue: (stats?.totalRevenue || 0) * 0.8 },
-    { month: 'Current', revenue: stats?.totalRevenue || 0 },
-  ];
+  const revenueData = stats?.monthlyRevenue || [];
+  const ordersData = stats?.monthlyOrders || [];
+
+  // Check if there's any actual data
+  const hasRevenueData = revenueData.some(d => d.revenue && d.revenue > 0);
+  const hasOrdersData = ordersData.some(d => d.orders && d.orders > 0);
 
   return (
     <div className="space-y-8">
@@ -75,17 +77,49 @@ export default function AdminDashboard() {
             <CardTitle>Revenue Overview</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="h-[300px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={revenueData}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="month" axisLine={false} tickLine={false} />
-                  <YAxis axisLine={false} tickLine={false} />
-                  <Tooltip />
-                  <Line type="monotone" dataKey="revenue" stroke="hsl(var(--primary))" strokeWidth={4} dot={{ r: 6 }} />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
+            {hasRevenueData ? (
+              <div className="h-[300px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={revenueData} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
+                    <XAxis 
+                      dataKey="month" 
+                      axisLine={{ stroke: '#e5e7eb' }}
+                      tickLine={false}
+                      tick={{ fill: '#6b7280', fontSize: 12 }}
+                      height={40}
+                    />
+                    <YAxis 
+                      axisLine={{ stroke: '#e5e7eb' }}
+                      tickLine={false}
+                      tick={{ fill: '#6b7280', fontSize: 12 }}
+                      width={80}
+                      domain={[0, 'auto']}
+                      tickFormatter={(value) => `৳${value}`}
+                    />
+                    <Tooltip 
+                      contentStyle={{ 
+                        backgroundColor: 'white', 
+                        border: '1px solid #e5e7eb',
+                        borderRadius: '8px',
+                        padding: '8px 12px'
+                      }}
+                      formatter={(value: number) => [`৳${value.toFixed(2)}`, 'Revenue']}
+                    />
+                    <Bar 
+                      dataKey="revenue" 
+                      fill="hsl(var(--primary))" 
+                      radius={[8, 8, 0, 0]}
+                      maxBarSize={50}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            ) : (
+              <div className="h-[300px] flex items-center justify-center text-muted-foreground">
+                No revenue data available yet
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -94,17 +128,49 @@ export default function AdminDashboard() {
             <CardTitle>Orders Overview</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="h-[300px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={revenueData}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="month" axisLine={false} tickLine={false} />
-                  <YAxis axisLine={false} tickLine={false} />
-                  <Tooltip />
-                  <Bar dataKey="revenue" fill="hsl(var(--secondary))" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+            {hasOrdersData ? (
+              <div className="h-[300px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={ordersData} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
+                    <XAxis 
+                      dataKey="month" 
+                      axisLine={{ stroke: '#e5e7eb' }}
+                      tickLine={false}
+                      tick={{ fill: '#6b7280', fontSize: 12 }}
+                      height={40}
+                    />
+                    <YAxis 
+                      axisLine={{ stroke: '#e5e7eb' }}
+                      tickLine={false}
+                      tick={{ fill: '#6b7280', fontSize: 12 }}
+                      width={60}
+                      allowDecimals={false}
+                      domain={[0, 'auto']}
+                    />
+                    <Tooltip 
+                      contentStyle={{ 
+                        backgroundColor: 'white', 
+                        border: '1px solid #e5e7eb',
+                        borderRadius: '8px',
+                        padding: '8px 12px'
+                      }}
+                      formatter={(value: number) => [value, 'Orders']}
+                    />
+                    <Bar 
+                      dataKey="orders" 
+                      fill="hsl(var(--secondary))" 
+                      radius={[8, 8, 0, 0]}
+                      maxBarSize={50}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            ) : (
+              <div className="h-[300px] flex items-center justify-center text-muted-foreground">
+                No orders data available yet
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>

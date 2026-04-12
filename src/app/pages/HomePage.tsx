@@ -1,13 +1,13 @@
-import { Link } from 'react-router';
-import { motion } from 'motion/react';
-import { ArrowRight, Sparkles, TrendingUp, Gift, Star } from 'lucide-react';
-import { Button } from '../components/ui/button';
-import { Card, CardContent } from '../components/ui/card';
-import ProductCard from '../components/ProductCard';
-import { useProductStore } from '../store/productStore';
-import { testimonials } from '../data/mockData';
-import { ImageWithFallback } from '../components/figma/ImageWithFallback';
-import { useEffect, useMemo } from 'react';
+import { Link } from "react-router";
+import { motion } from "motion/react";
+import { ArrowRight, Sparkles, TrendingUp, Gift, Star } from "lucide-react";
+import { Button } from "../components/ui/button";
+import { Card, CardContent } from "../components/ui/card";
+import ProductCard from "../components/ProductCard";
+import { useProductStore } from "../store/productStore";
+import { testimonials } from "../data/mockData";
+import { ImageWithFallback } from "../components/figma/ImageWithFallback";
+import { useEffect, useMemo } from "react";
 
 export default function HomePage() {
   const { products, categories, fetchProducts } = useProductStore();
@@ -18,8 +18,17 @@ export default function HomePage() {
     }
   }, [fetchProducts, products.length]);
 
-  const featuredProducts = useMemo(() => products.filter(p => p.isFeatured).slice(0, 4), [products]);
-  const newArrivals = useMemo(() => [...products].sort((a, b) => new Date(b.id).getTime() - new Date(a.id).getTime()).slice(0, 4), [products]);
+  const featuredProducts = useMemo(
+    () => products.filter((p) => p.isFeatured).slice(0, 4),
+    [products],
+  );
+  const newArrivals = useMemo(
+    () =>
+      [...products]
+        .sort((a, b) => new Date(b.id).getTime() - new Date(a.id).getTime())
+        .slice(0, 4),
+    [products],
+  );
   const trendingProducts = useMemo(() => products.slice(0, 3), [products]); // Fallback trending
 
   return (
@@ -36,9 +45,11 @@ export default function HomePage() {
             >
               <div className="inline-flex items-center gap-2 bg-white/60 backdrop-blur-sm px-4 py-2 rounded-full mb-6">
                 <Sparkles className="h-4 w-4 text-primary" />
-                <span className="text-sm font-medium">Spring Collection 2026</span>
+                <span className="text-sm font-medium">
+                  Spring Collection 2026
+                </span>
               </div>
-              
+
               <h1 className="bangla-font text-4xl md:text-6xl lg:text-7xl font-bold text-foreground mb-4">
                 স্বপ্নিল সাজ
               </h1>
@@ -46,9 +57,10 @@ export default function HomePage() {
                 Dreamy Fashion
               </h2>
               <p className="english-font text-lg text-muted-foreground mb-8 max-w-lg">
-                Discover the latest trends in fashion. Elegant designs that bring your dreams to life.
+                Discover the latest trends in fashion. Elegant designs that
+                bring your dreams to life.
               </p>
-              
+
               <div className="flex flex-wrap gap-4">
                 <Link to="/products">
                   <Button size="lg" className="rounded-full px-8">
@@ -57,7 +69,11 @@ export default function HomePage() {
                   </Button>
                 </Link>
                 <Link to="/products">
-                  <Button size="lg" variant="outline" className="rounded-full px-8">
+                  <Button
+                    size="lg"
+                    variant="outline"
+                    className="rounded-full px-8"
+                  >
                     New Arrivals
                   </Button>
                 </Link>
@@ -72,12 +88,12 @@ export default function HomePage() {
             >
               <div className="relative aspect-square rounded-3xl overflow-hidden shadow-2xl">
                 <ImageWithFallback
-                  src="https://images.unsplash.com/photo-1612970288172-ba2e221c1b6a?w=1080"
+                  src="/hero-image.jpg"
                   alt="Fashion Hero"
                   className="w-full h-full object-cover"
                 />
               </div>
-              
+
               {/* Floating Elements */}
               <motion.div
                 animate={{ y: [0, -10, 0] }}
@@ -118,7 +134,8 @@ export default function HomePage() {
               New Arrivals
             </h2>
             <p className="text-muted-foreground max-w-2xl mx-auto">
-              Fresh styles just in. Discover the latest additions to our collection.
+              Fresh styles just in. Discover the latest additions to our
+              collection.
             </p>
           </motion.div>
 
@@ -170,17 +187,24 @@ export default function HomePage() {
                     <CardContent className="p-8">
                       <div className="mb-4 group-hover:scale-110 transition-transform">
                         {category.iconUrl ? (
-                          <img src={category.iconUrl} alt={category.name} className="w-16 h-16 object-contain mx-auto" />
+                          <img
+                            src={category.iconUrl}
+                            alt={category.name}
+                            className="w-16 h-16 object-contain mx-auto"
+                          />
                         ) : (
                           <div className="text-6xl">
-                            {index === 0 ? '👗' : index === 1 ? '👔' : '👠'}
+                            {index === 0 ? "👗" : index === 1 ? "👔" : "👠"}
                           </div>
                         )}
                       </div>
                       <h3 className="text-2xl font-bold text-foreground mb-2 group-hover:text-primary transition-colors">
                         {category.name}
                       </h3>
-                      <Button variant="ghost" className="group-hover:translate-x-2 transition-transform">
+                      <Button
+                        variant="ghost"
+                        className="group-hover:translate-x-2 transition-transform"
+                      >
                         Explore
                         <ArrowRight className="ml-2 h-4 w-4" />
                       </Button>
@@ -272,7 +296,11 @@ export default function HomePage() {
                   Get up to 50% off on selected items. Limited time offer!
                 </p>
                 <Link to="/products">
-                  <Button size="lg" variant="secondary" className="rounded-full">
+                  <Button
+                    size="lg"
+                    variant="secondary"
+                    className="rounded-full"
+                  >
                     Shop Sale
                     <ArrowRight className="ml-2 h-5 w-5" />
                   </Button>
@@ -325,11 +353,18 @@ export default function HomePage() {
                         className="w-12 h-12 rounded-full object-cover"
                       />
                       <div>
-                        <h4 className="bangla-font font-semibold">{testimonial.name}</h4>
+                        <h4 className="bangla-font font-semibold">
+                          {testimonial.name}
+                        </h4>
                         <div className="flex items-center gap-1">
-                          {Array.from({ length: testimonial.rating }).map((_, i) => (
-                            <Star key={i} className="h-4 w-4 fill-yellow-400 text-yellow-400" />
-                          ))}
+                          {Array.from({ length: testimonial.rating }).map(
+                            (_, i) => (
+                              <Star
+                                key={i}
+                                className="h-4 w-4 fill-yellow-400 text-yellow-400"
+                              />
+                            ),
+                          )}
                         </div>
                       </div>
                     </div>

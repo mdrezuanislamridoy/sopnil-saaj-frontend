@@ -8,6 +8,7 @@ import CheckoutPage from "./pages/CheckoutPage";
 import WishlistPage from "./pages/WishlistPage";
 import ProfilePage from "./pages/ProfilePage";
 import OrdersPage from "./pages/OrdersPage";
+import OrderDetailPage from "./pages/OrderDetailPage";
 import LoginPage from "./pages/auth/LoginPage";
 import RegisterPage from "./pages/auth/RegisterPage";
 import ForgotPasswordPage from "./pages/auth/ForgotPasswordPage";
@@ -44,6 +45,7 @@ export const router = createBrowserRouter([
       { path: "wishlist", element: <ProtectedRoute><WishlistPage /></ProtectedRoute> },
       { path: "profile", element: <ProtectedRoute><ProfilePage /></ProtectedRoute> },
       { path: "orders", element: <ProtectedRoute><OrdersPage /></ProtectedRoute> },
+      { path: "orders/:id", element: <ProtectedRoute><OrderDetailPage /></ProtectedRoute> },
       { path: "login", Component: LoginPage },
       { path: "register", Component: RegisterPage },
       { path: "forgot-password", Component: ForgotPasswordPage },
