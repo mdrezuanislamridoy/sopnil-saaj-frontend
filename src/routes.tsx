@@ -11,6 +11,7 @@ import OrdersPage from "./pages/OrdersPage";
 import OrderDetailPage from "./pages/OrderDetailPage";
 import LoginPage from "./pages/auth/LoginPage";
 import RegisterPage from "./pages/auth/RegisterPage";
+import AuthCallbackPage from "./pages/auth/AuthCallbackPage";
 import ForgotPasswordPage from "./pages/auth/ForgotPasswordPage";
 import AboutPage from "./pages/AboutPage";
 import ContactPage from "./pages/ContactPage";
@@ -48,6 +49,7 @@ export const router = createBrowserRouter([
       { path: "orders/:id", element: <ProtectedRoute><OrderDetailPage /></ProtectedRoute> },
       { path: "login", Component: LoginPage },
       { path: "register", Component: RegisterPage },
+      { path: "auth/callback", Component: AuthCallbackPage },
       { path: "forgot-password", Component: ForgotPasswordPage },
       { path: "about", Component: AboutPage },
       { path: "contact", Component: ContactPage },
