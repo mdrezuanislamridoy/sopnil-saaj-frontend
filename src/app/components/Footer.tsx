@@ -1,39 +1,50 @@
-import { Link } from 'react-router';
-import { Facebook, Instagram, Twitter, Mail, Phone, MapPin } from 'lucide-react';
-import { Button } from './ui/button';
-import { Input } from './ui/input';
-import { useState } from 'react';
-import { toast } from 'sonner';
+import { Link } from "react-router";
+import {
+  Facebook,
+  Instagram,
+  Twitter,
+  Mail,
+  Phone,
+  MapPin,
+} from "lucide-react";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
+import { useState } from "react";
+import { toast } from "sonner";
+import { useProductStore } from "../store/productStore";
 
 export default function Footer() {
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState("");
+
+  const [categories] = useProductStore((state) => [state.categories]);
 
   const handleNewsletterSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (email) {
-      toast.success('Successfully subscribed to newsletter!');
-      setEmail('');
+      toast.success("Successfully subscribed to newsletter!");
+      setEmail("");
     }
   };
 
+  const categoryList:{name:string,path:string}[]= categories.map((cat) => ({
+    name: cat.name,
+    path: `/products/${cat.slug}`,
+  }));
+
+
   const footerLinks = {
-    shop: [
-      { name: 'Women', path: '/products/women' },
-      { name: 'Men', path: '/products/men' },
-      { name: 'Accessories', path: '/products/accessories' },
-      { name: 'New Arrivals', path: '/products?filter=new' },
-    ],
+    shop: [...categoryList, { name: "All Products", path: "/products" }],
     company: [
-      { name: 'About Us', path: '/about' },
-      { name: 'Contact', path: '/contact' },
-      { name: 'FAQ', path: '/faq' },
-      { name: 'Sitemap', path: '/sitemap' },
+      { name: "About Us", path: "/about" },
+      { name: "Contact", path: "/contact" },
+      { name: "FAQ", path: "/faq" },
+      { name: "Sitemap", path: "/sitemap" },
     ],
     legal: [
-      { name: 'Privacy Policy', path: '/privacy' },
-      { name: 'Terms of Service', path: '/terms' },
-      { name: 'Return Policy', path: '/faq#returns' },
-      { name: 'Shipping Info', path: '/faq#shipping' },
+      { name: "Privacy Policy", path: "/privacy" },
+      { name: "Terms of Service", path: "/terms" },
+      { name: "Return Policy", path: "/faq#returns" },
+      { name: "Shipping Info", path: "/faq#shipping" },
     ],
   };
 
@@ -49,7 +60,10 @@ export default function Footer() {
             <p className="english-font text-muted-foreground mb-6">
               Get the latest updates on new products and exclusive offers
             </p>
-            <form onSubmit={handleNewsletterSubmit} className="flex gap-2 max-w-md mx-auto">
+            <form
+              onSubmit={handleNewsletterSubmit}
+              className="flex gap-2 max-w-md mx-auto"
+            >
               <Input
                 type="email"
                 placeholder="Enter your email"
@@ -78,9 +92,10 @@ export default function Footer() {
               </span>
             </Link>
             <p className="english-font text-sm text-muted-foreground mb-6 max-w-xs">
-              Your destination for elegant and trendy fashion. We bring dreams to reality through beautiful designs.
+              Your destination for elegant and trendy fashion. We bring dreams
+              to reality through beautiful designs.
             </p>
-            
+
             {/* Contact Info */}
             <div className="space-y-3">
               <div className="flex items-center gap-3 text-sm text-muted-foreground">
@@ -102,7 +117,7 @@ export default function Footer() {
           <div>
             <h4 className="font-semibold text-foreground mb-4">Shop</h4>
             <ul className="space-y-2">
-              {footerLinks.shop.map(link => (
+              { footerLinks.shop.map(link=>(
                 <li key={link.path}>
                   <Link
                     to={link.path}
@@ -119,7 +134,7 @@ export default function Footer() {
           <div>
             <h4 className="font-semibold text-foreground mb-4">Company</h4>
             <ul className="space-y-2">
-              {footerLinks.company.map(link => (
+              {footerLinks.company.map((link) => (
                 <li key={link.path}>
                   <Link
                     to={link.path}
@@ -136,7 +151,7 @@ export default function Footer() {
           <div>
             <h4 className="font-semibold text-foreground mb-4">Legal</h4>
             <ul className="space-y-2">
-              {footerLinks.legal.map(link => (
+              {footerLinks.legal.map((link) => (
                 <li key={link.path}>
                   <Link
                     to={link.path}
