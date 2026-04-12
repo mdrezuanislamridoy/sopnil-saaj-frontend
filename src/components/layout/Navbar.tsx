@@ -2,14 +2,14 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { motion, AnimatePresence } from "motion/react";
 import { ShoppingCart, Heart, User, Search, Menu, X } from "lucide-react";
-import { useCartStore } from "../store/cartStore";
-import { useWishlistStore } from "../store/wishlistStore";
-import { useAuthStore } from "../store/authStore";
-import { useProductStore } from "../store/productStore";
-import { Button } from "./ui/button";
-import { Input } from "./ui/input";
-import { Badge } from "./ui/badge";
-import { Sheet, SheetContent, SheetTrigger } from "./ui/sheet";
+import { useCartStore } from "../../store/cartStore";
+import { useWishlistStore } from "../../store/wishlistStore";
+import { useAuthStore } from "../../store/authStore";
+import { useProductStore } from "../../store/productStore";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Badge } from "../ui/badge";
+import { Sheet, SheetContent, SheetTrigger } from "../ui/sheet";
 
 export default function Navbar() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);

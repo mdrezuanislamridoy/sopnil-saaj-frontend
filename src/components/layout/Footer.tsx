@@ -7,11 +7,11 @@ import {
   Phone,
   MapPin,
 } from "lucide-react";
-import { Button } from "./ui/button";
-import { Input } from "./ui/input";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
 import { useState } from "react";
 import { toast } from "sonner";
-import { useProductStore } from "../store/productStore";
+import { useProductStore } from "../../store/productStore";
 
 export default function Footer() {
   const [email, setEmail] = useState("");

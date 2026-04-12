@@ -19,8 +19,8 @@ import PrivacyPage from "./pages/PrivacyPage";
 import TermsPage from "./pages/TermsPage";
 import SitemapPage from "./pages/SitemapPage";
 import NotFoundPage from "./pages/NotFoundPage";
-import { ProtectedRoute } from "./components/ProtectedRoute";
-import { AdminRoute } from "./components/AdminRoute";
+import { ProtectedRoute } from "./components/layout/ProtectedRoute";
+import { AdminRoute } from "./components/layout/AdminRoute";
 
 // Admin routes
 import AdminRoot from "./pages/admin/AdminRoot";
