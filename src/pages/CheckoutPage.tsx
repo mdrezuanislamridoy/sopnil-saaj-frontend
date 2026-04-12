@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { motion } from "motion/react";
+import { motion } from "framer-motion";
 import { CreditCard, Wallet, CheckCircle, MapPin, Truck } from "lucide-react";
 import { useCartStore } from "../store/cartStore";
 import { useOrderStore } from "../store/orderStore";

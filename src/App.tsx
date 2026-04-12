@@ -7,28 +7,43 @@ import { useProductStore } from './store/productStore';
 import { useWishlistStore } from './store/wishlistStore';
 
 export default function App() {
-  const fetchProfile = useAuthStore(state => state.actions.fetchProfile);
-  const fetchCart = useCartStore(state => state.actions.fetchCart);
-  const fetchCategories = useProductStore(state => state.actions.fetchCategories);
-  const fetchWishlist = useWishlistStore(state => state.actions.fetchWishlist);
-  const token = useAuthStore(state => state.token);
-  const authLoading = useAuthStore(state => state.isLoading);
-  const cartLoading = useCartStore(state => state.isLoading);
-  const categoriesPresent = useProductStore(state => state.categories.length > 0);
+  const authStore = useAuthStore();
+  const cartStore = useCartStore();
+  const productStore = useProductStore();
+  const wishlistStore = useWishlistStore();
+
+  const token = authStore.token;
+  const authLoading = authStore.isLoading;
+  const cartLoading = cartStore.isLoading;
+  const categoriesPresent = productStore.categories.length > 0;
 
   useEffect(() => {
+    const { fetchProfile } = authStore.actions || {};
+    const { fetchCart } = cartStore.actions || {};
+    const { fetchCategories } = productStore.actions || {};
+    const { fetchWishlist } = wishlistStore.actions || {};
+
     // Basic data
-    if (!categoriesPresent) {
+    if (!categoriesPresent && typeof fetchCategories === 'function') {
       fetchCategories();
     }
 
     // Sensitive data if token exists
     if (token) {
-      if (!authLoading) fetchProfile();
-      if (!cartLoading) fetchCart();
-      fetchWishlist();
+      if (!authLoading && typeof fetchProfile === 'function') fetchProfile();
+      if (!cartLoading && typeof fetchCart === 'function') fetchCart();
+      if (typeof fetchWishlist === 'function') fetchWishlist();
     }
-  }, [token, fetchProfile, fetchCart, fetchCategories, fetchWishlist, categoriesPresent, authLoading, cartLoading]);
+  }, [
+    token, 
+    authStore.actions, 
+    cartStore.actions, 
+    productStore.actions, 
+    wishlistStore.actions, 
+    categoriesPresent, 
+    authLoading, 
+    cartLoading
+  ]);
 
   return <RouterProvider router={router} />;
 }
