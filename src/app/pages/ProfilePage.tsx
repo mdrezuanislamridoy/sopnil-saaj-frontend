@@ -12,7 +12,10 @@ import { toast } from 'sonner';
 
 export default function ProfilePage() {
   const navigate = useNavigate();
-  const { user, isAuthenticated, logout, fetchProfile } = useAuthStore();
+  const user = useAuthStore(state => state.user);
+  const isAuthenticated = useAuthStore(state => state.isAuthenticated);
+  const { logout, fetchProfile } = useAuthStore(state => state.actions);
+
 
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({

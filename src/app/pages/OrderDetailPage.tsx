@@ -12,7 +12,9 @@ import { ImageWithFallback } from '../components/figma/ImageWithFallback';
 export default function OrderDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { currentOrder, fetchOrderById, isLoading } = useOrderStore();
+  const currentOrder = useOrderStore(state => state.currentOrder);
+  const { fetchOrderById } = useOrderStore(state => state.actions);
+  const isLoading = useOrderStore(state => state.isLoading);
   const isAuthenticated = useAuthStore(state => state.isAuthenticated);
 
   useEffect(() => {

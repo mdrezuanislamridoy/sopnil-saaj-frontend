@@ -11,7 +11,9 @@ import { toast } from 'sonner';
 
 export default function ForgotPasswordPage() {
   const navigate = useNavigate();
-  const { forgotPassword, resetPassword, isLoading } = useAuthStore();
+  const { forgotPassword, resetPassword } = useAuthStore(state => state.actions);
+  const isLoading = useAuthStore(state => state.isLoading);
+
   
   const [step, setStep] = useState<'email' | 'reset'>('email');
   const [email, setEmail] = useState('');

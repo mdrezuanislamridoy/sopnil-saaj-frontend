@@ -19,6 +19,7 @@ export default function Navbar() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const user = useAuthStore((state) => state.user);
   const categories = useProductStore((state) => state.categories);
+
   const navigate = useNavigate();
 
   const isAdmin = user?.role === "ADMIN";

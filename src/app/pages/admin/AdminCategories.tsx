@@ -11,7 +11,9 @@ import { useProductStore } from '../../store/productStore';
 import { toast } from 'sonner';
 
 export default function AdminCategories() {
-  const { categories, fetchCategories, createCategory, updateCategory, deleteCategory } = useProductStore();
+  const categories = useProductStore(state => state.categories);
+  const { fetchCategories, createCategory, updateCategory, deleteCategory } = useProductStore(state => state.actions);
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<any>(null);
   const [formData, setFormData] = useState({

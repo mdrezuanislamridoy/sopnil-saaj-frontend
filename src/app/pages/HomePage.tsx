@@ -10,7 +10,10 @@ import { ImageWithFallback } from "../components/figma/ImageWithFallback";
 import { useEffect, useMemo } from "react";
 
 export default function HomePage() {
-  const { products, categories, fetchProducts } = useProductStore();
+  const products = useProductStore(state => state.products);
+  const categories = useProductStore(state => state.categories);
+  const { fetchProducts } = useProductStore(state => state.actions);
+
 
   useEffect(() => {
     if (products.length === 0) {

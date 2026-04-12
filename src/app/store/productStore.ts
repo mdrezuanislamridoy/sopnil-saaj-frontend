@@ -40,7 +40,9 @@ interface ProductState {
   categories: Category[];
   isLoading: boolean;
   error: string | null;
+}
 
+interface ProductActions {
   fetchProducts: () => Promise<void>;
   fetchCategories: () => Promise<void>;
   createProduct: (data: any) => Promise<boolean>;
@@ -53,113 +55,116 @@ interface ProductState {
   deleteCategory: (id: string) => Promise<boolean>;
 }
 
-export const useProductStore = create<ProductState>((set, get) => ({
+export const useProductStore = create<ProductState & { actions: ProductActions }>((set, get) => ({
   products: [],
   categories: [],
   isLoading: false,
   error: null,
 
-  fetchProducts: async () => {
-    set({ isLoading: true, error: null });
-    try {
-      const response = await apiClient.get('/products');
-      const productsData = response.data?.data?.products || response.data?.data || response.data || [];
-      set({
-        products: Array.isArray(productsData) ? productsData : [],
-        isLoading: false,
-      });
-    } catch (error) {
-      const msg = getErrorMessage(error, 'Failed to load products');
-      console.error('Failed to fetch products:', msg);
-      set({ isLoading: false, error: msg });
-    }
-  },
+  actions: {
+    fetchProducts: async () => {
+      set({ isLoading: true, error: null });
+      try {
+        const response = await apiClient.get('/products');
+        const productsData = response.data?.data?.products || response.data?.data || response.data || [];
+        set({
+          products: Array.isArray(productsData) ? productsData : [],
+          isLoading: false,
+        });
+      } catch (error) {
+        const msg = getErrorMessage(error, 'Failed to load products');
+        console.error('Failed to fetch products:', msg);
+        set({ isLoading: false, error: msg });
+      }
+    },
 
-  fetchCategories: async () => {
-    try {
-      const response = await apiClient.get('/categories');
-      const categoriesData = response.data?.data || response.data || [];
-      set({ categories: Array.isArray(categoriesData) ? categoriesData : [] });
-    } catch (error) {
-      const msg = getErrorMessage(error, 'Failed to load categories');
-      console.error('Failed to fetch categories:', msg);
-    }
-  },
+    fetchCategories: async () => {
+      try {
+        const response = await apiClient.get('/categories');
+        const categoriesData = response.data?.data || response.data || [];
+        set({ categories: Array.isArray(categoriesData) ? categoriesData : [] });
+      } catch (error) {
+        const msg = getErrorMessage(error, 'Failed to load categories');
+        console.error('Failed to fetch categories:', msg);
+      }
+    },
 
-  createProduct: async (data) => {
-    try {
-      await apiClient.post('/products', data);
-      await get().fetchProducts();
-      toast.success('Product created');
-      return true;
-    } catch (error) {
-      toast.error(getErrorMessage(error, 'Failed to create product'));
-      return false;
-    }
-  },
+    createProduct: async (data) => {
+      try {
+        await apiClient.post('/products', data);
+        await get().actions.fetchProducts();
+        toast.success('Product created');
+        return true;
+      } catch (error) {
+        toast.error(getErrorMessage(error, 'Failed to create product'));
+        return false;
+      }
+    },
 
-  updateProduct: async (id, data) => {
-    try {
-      await apiClient.patch(`/products/${id}`, data);
-      await get().fetchProducts();
-      toast.success('Product updated');
-      return true;
-    } catch (error) {
-      toast.error(getErrorMessage(error, 'Failed to update product'));
-      return false;
-    }
-  },
+    updateProduct: async (id, data) => {
+      try {
+        await apiClient.patch(`/products/${id}`, data);
+        await get().actions.fetchProducts();
+        toast.success('Product updated');
+        return true;
+      } catch (error) {
+        toast.error(getErrorMessage(error, 'Failed to update product'));
+        return false;
+      }
+    },
 
-  deleteProduct: async (id) => {
-    try {
-      await apiClient.delete(`/products/${id}`);
-      set({ products: get().products.filter(p => p.id !== id) });
-      toast.success('Product deleted');
-      return true;
-    } catch (error) {
-      toast.error(getErrorMessage(error, 'Failed to delete product'));
-      return false;
-    }
-  },
+    deleteProduct: async (id) => {
+      try {
+        await apiClient.delete(`/products/${id}`);
+        set({ products: get().products.filter(p => p.id !== id) });
+        toast.success('Product deleted');
+        return true;
+      } catch (error) {
+        toast.error(getErrorMessage(error, 'Failed to delete product'));
+        return false;
+      }
+    },
 
-  // Category Implementations
-  createCategory: async (formData) => {
-    try {
-      await apiClient.post('/categories', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
-      await get().fetchCategories();
-      toast.success('Category created');
-      return true;
-    } catch (error) {
-      toast.error(getErrorMessage(error, 'Failed to create category'));
-      return false;
-    }
-  },
+    // Category Implementations
+    createCategory: async (formData) => {
+      try {
+        await apiClient.post('/categories', formData, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        });
+        await get().actions.fetchCategories();
+        toast.success('Category created');
+        return true;
+      } catch (error) {
+        toast.error(getErrorMessage(error, 'Failed to create category'));
+        return false;
+      }
+    },
 
-  updateCategory: async (id, formData) => {
-    try {
-      await apiClient.patch(`/categories/${id}`, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
-      await get().fetchCategories();
-      toast.success('Category updated');
-      return true;
-    } catch (error) {
-      toast.error(getErrorMessage(error, 'Failed to update category'));
-      return false;
-    }
-  },
+    updateCategory: async (id, formData) => {
+      try {
+        await apiClient.patch(`/categories/${id}`, formData, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        });
+        await get().actions.fetchCategories();
+        toast.success('Category updated');
+        return true;
+      } catch (error) {
+        toast.error(getErrorMessage(error, 'Failed to update category'));
+        return false;
+      }
+    },
 
-  deleteCategory: async (id) => {
-    try {
-      await apiClient.delete(`/categories/${id}`);
-      set({ categories: get().categories.filter(c => c.id !== id) });
-      toast.success('Category deleted');
-      return true;
-    } catch (error) {
-      toast.error(getErrorMessage(error, 'Failed to delete category'));
-      return false;
-    }
-  },
+    deleteCategory: async (id) => {
+      try {
+        await apiClient.delete(`/categories/${id}`);
+        set({ categories: get().categories.filter(c => c.id !== id) });
+        toast.success('Category deleted');
+        return true;
+      } catch (error) {
+        toast.error(getErrorMessage(error, 'Failed to delete category'));
+        return false;
+      }
+    },
+  }
 }));
+

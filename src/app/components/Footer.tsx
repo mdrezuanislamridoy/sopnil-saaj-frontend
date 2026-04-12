@@ -16,7 +16,7 @@ import { useProductStore } from "../store/productStore";
 export default function Footer() {
   const [email, setEmail] = useState("");
 
-  const [categories] = useProductStore((state) => [state.categories]);
+  const categories = useProductStore((state) => state.categories);
 
   const handleNewsletterSubmit = (e: React.FormEvent) => {
     e.preventDefault();

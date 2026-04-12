@@ -21,7 +21,10 @@ interface ProductVariant {
 }
 
 export default function AdminProducts() {
-  const { products, categories, fetchProducts, fetchCategories, createProduct, updateProduct, deleteProduct } = useProductStore();
+  const products = useProductStore(state => state.products);
+  const categories = useProductStore(state => state.categories);
+  const { fetchProducts, fetchCategories, createProduct, updateProduct, deleteProduct } = useProductStore(state => state.actions);
+
   const [isDeleting, setIsDeleting] = useState<string | null>(null);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [addModalOpen, setAddModalOpen] = useState(false);

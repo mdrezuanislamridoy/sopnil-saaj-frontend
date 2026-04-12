@@ -7,7 +7,10 @@ import { useOrderStore } from '../../store/orderStore';
 import { toast } from 'sonner';
 
 export default function AdminOrders() {
-  const { orders, fetchAllOrders, updateOrderStatus, isLoading } = useOrderStore();
+  const orders = useOrderStore(state => state.orders);
+  const { fetchAllOrders, updateOrderStatus } = useOrderStore(state => state.actions);
+  const isLoading = useOrderStore(state => state.isLoading);
+
 
   useEffect(() => {
     fetchAllOrders();

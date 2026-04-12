@@ -17,7 +17,9 @@ import { toast } from 'sonner';
 export default function ProductDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { products, categories, fetchProducts } = useProductStore();
+  const products = useProductStore(state => state.products);
+  const categories = useProductStore(state => state.categories);
+  const { fetchProducts } = useProductStore(state => state.actions);
   const product = products.find(p => p.id === id);
   const categoryName = categories.find(c => c.id === product?.categoryId)?.name || 'Uncategorized';
   
@@ -31,10 +33,10 @@ export default function ProductDetailPage() {
   const [totalReviews, setTotalReviews] = useState(0);
   const reviewsPerPage = 5;
 
-  const addToCart = useCartStore(state => state.addToCart);
-  const addToWishlist = useWishlistStore(state => state.addToWishlist);
-  const removeFromWishlist = useWishlistStore(state => state.removeFromWishlist);
+  const { addToCart } = useCartStore(state => state.actions);
+  const { addToWishlist, removeFromWishlist } = useWishlistStore(state => state.actions);
   const wishlist = useWishlistStore(state => state.wishlist);
+
 
   useEffect(() => {
     if (products.length === 0) {

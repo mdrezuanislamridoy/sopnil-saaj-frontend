@@ -32,7 +32,8 @@ export default function AdminSettings() {
     try {
       const response = await apiClient.patch('/auth/profile', formData);
       toast.success('Profile updated successfully!');
-      useAuthStore.getState().fetchProfile();
+      useAuthStore.getState().actions.fetchProfile();
+
     } catch (error: any) {
       toast.error(error.response?.data?.message || 'Failed to update profile');
     } finally {

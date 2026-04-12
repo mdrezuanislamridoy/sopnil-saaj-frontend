@@ -7,7 +7,8 @@ import { useAuthStore } from '../../store/authStore';
 export default function AdminRoot() {
   const location = useLocation();
   const navigate = useNavigate();
-  const logout = useAuthStore(state => state.logout);
+  const logout = useAuthStore(state => state.actions.logout);
+
 
   const handleLogout = () => {
     logout();

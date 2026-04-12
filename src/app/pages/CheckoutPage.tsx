@@ -35,9 +35,10 @@ import {
 export default function CheckoutPage() {
   const navigate = useNavigate();
   const cart = useCartStore((state) => state.cart);
-  const clearCart = useCartStore((state) => state.clearCart);
-  const createOrder = useOrderStore((state) => state.createOrder);
+  const { clearCart } = useCartStore((state) => state.actions);
+  const { createOrder } = useOrderStore((state) => state.actions);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+
 
   const [formData, setFormData] = useState({
     name: "",

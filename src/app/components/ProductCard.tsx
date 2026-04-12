@@ -14,10 +14,10 @@ interface ProductCardProps {
 }
 
 export default function ProductCard({ product }: ProductCardProps) {
-  const addToCart = useCartStore(state => state.addToCart);
-  const addToWishlist = useWishlistStore(state => state.addToWishlist);
-  const removeFromWishlist = useWishlistStore(state => state.removeFromWishlist);
+  const { addToCart } = useCartStore(state => state.actions);
+  const { addToWishlist, removeFromWishlist } = useWishlistStore(state => state.actions);
   const wishlist = useWishlistStore(state => state.wishlist);
+
   
   const categories = useProductStore(state => state.categories);
   const categoryName = categories.find(c => c.id === product.categoryId)?.name || 'Uncategorized';

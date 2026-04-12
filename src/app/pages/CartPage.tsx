@@ -10,9 +10,9 @@ import { toast } from 'sonner';
 
 export default function CartPage() {
   const cart = useCartStore(state => state.cart);
-  const updateCartQuantity = useCartStore(state => state.updateCartQuantity);
-  const removeFromCart = useCartStore(state => state.removeFromCart);
+  const { updateCartQuantity, removeFromCart } = useCartStore(state => state.actions);
   const isAuthenticated = useAuthStore(state => state.isAuthenticated);
+
 
   const subtotal = cart.reduce((sum, item) => {
     const price = item.variant?.price || item.product?.variants?.[0]?.price || 0;

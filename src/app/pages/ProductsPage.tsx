@@ -17,7 +17,10 @@ export default function ProductsPage() {
   const searchQuery = searchParams.get('search') || '';
   const categoryIdParam = searchParams.get('categoryId');
   
-  const { products, categories, fetchProducts } = useProductStore();
+  const products = useProductStore(state => state.products);
+  const categories = useProductStore(state => state.categories);
+  const { fetchProducts } = useProductStore(state => state.actions);
+
 
   const [selectedCategories, setSelectedCategories] = useState<string[]>(
     categoryIdParam ? [categoryIdParam] : []

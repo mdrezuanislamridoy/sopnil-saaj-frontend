@@ -10,8 +10,9 @@ import { toast } from 'sonner';
 
 export default function WishlistPage() {
   const wishlist = useWishlistStore(state => state.wishlist);
-  const removeFromWishlist = useWishlistStore(state => state.removeFromWishlist);
-  const addToCart = useCartStore(state => state.addToCart);
+  const { removeFromWishlist } = useWishlistStore(state => state.actions);
+  const { addToCart } = useCartStore(state => state.actions);
+
 
   const handleAddToCart = (product: any) => {
     const variantId = product.variants?.[0]?.id;
