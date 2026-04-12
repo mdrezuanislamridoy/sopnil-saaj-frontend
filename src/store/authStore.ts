@@ -15,6 +15,7 @@ export interface User {
 interface AuthState {
   user: User | null;
   token: string | null;
+  refreshToken: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
   verificationToken: string | null;
@@ -30,6 +31,7 @@ interface AuthActions {
   logout: () => Promise<void>;
   fetchProfile: () => Promise<void>;
   setToken: (token: string) => void;
+  setTokens: (accessToken: string, refreshToken?: string) => void;
 }
 
 export const useAuthStore = create<AuthState & { actions: AuthActions }>()(
@@ -37,6 +39,7 @@ export const useAuthStore = create<AuthState & { actions: AuthActions }>()(
     (set, get) => ({
       user: null,
       token: null,
+      refreshToken: null,
       isAuthenticated: false,
       isLoading: false,
       verificationToken: null,
@@ -47,10 +50,11 @@ export const useAuthStore = create<AuthState & { actions: AuthActions }>()(
           try {
             const response = await apiClient.post('/auth/login', credentials);
             const token = response.data?.data?.accessToken || response.data?.accessToken;
+            const refreshToken = response.data?.data?.refreshToken || response.data?.refreshToken;
             const user = response.data?.data?.user || response.data?.user;
 
             if (token) {
-              set({ token, isAuthenticated: true, user, isLoading: false });
+              set({ token, refreshToken, isAuthenticated: true, user, isLoading: false });
               toast.success('Logged in successfully!');
               return true;
             }
@@ -139,7 +143,7 @@ export const useAuthStore = create<AuthState & { actions: AuthActions }>()(
           } catch (e) {
             // Ignore error
           } finally {
-            set({ user: null, token: null, isAuthenticated: false });
+            set({ user: null, token: null, refreshToken: null, isAuthenticated: false });
             localStorage.removeItem('cart-store');
             localStorage.removeItem('wishlist-store');
             toast.success('Logged out successfully');
@@ -157,12 +161,16 @@ export const useAuthStore = create<AuthState & { actions: AuthActions }>()(
             set({ user, isAuthenticated: true, isLoading: false });
           } catch (error) {
             console.error('Failed to fetch profile', error);
-            set({ user: null, token: null, isAuthenticated: false, isLoading: false });
+            set({ user: null, token: null, refreshToken: null, isAuthenticated: false, isLoading: false });
           }
         },
 
         setToken: (token: string) => {
           set({ token, isAuthenticated: true });
+        },
+
+        setTokens: (accessToken: string, refreshToken?: string) => {
+          set({ token: accessToken, refreshToken, isAuthenticated: true });
         }
       }
     }),
@@ -170,6 +178,7 @@ export const useAuthStore = create<AuthState & { actions: AuthActions }>()(
       name: 'auth-store',
       partialize: (state) => ({ 
         token: state.token, 
+        refreshToken: state.refreshToken,
         isAuthenticated: state.isAuthenticated 
       }),
     }

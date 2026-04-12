@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 export default function AuthCallbackPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { setToken, fetchProfile } = useAuthStore(state => state.actions);
+    const { setTokens, fetchProfile } = useAuthStore(state => state.actions);
 
   useEffect(() => {
     const accessToken = searchParams.get('accessToken');
@@ -14,8 +14,8 @@ export default function AuthCallbackPage() {
 
     const handleCallback = async () => {
       if (accessToken) {
-        // Store the token
-        setToken(accessToken);
+        // Store both tokens
+        setTokens(accessToken, refreshToken || undefined);
         
         // If there is a refresh token, we might want to store it too in the future.
         // For now, authStore primarily uses the access token.
@@ -44,7 +44,7 @@ export default function AuthCallbackPage() {
     };
 
     handleCallback();
-  }, [searchParams, navigate, setToken, fetchProfile]);
+  }, [searchParams, navigate, setTokens, fetchProfile]);
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background">
