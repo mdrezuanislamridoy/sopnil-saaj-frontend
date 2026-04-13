@@ -84,9 +84,11 @@ export default function Footer() {
           {/* Brand Info */}
           <div className="lg:col-span-2">
             <Link to="/" className="flex flex-col mb-4">
-              <span className="bangla-font text-2xl font-bold text-primary">
-                স্বপ্নিল সাজ
-              </span>
+              <img 
+                src="/logo2.png" 
+                alt="Sopnil Saaj" 
+                className="h-12 w-auto mb-2"
+              />
               <span className="english-font text-xs text-muted-foreground tracking-wider">
                 Dreamy Fashion
               </span>

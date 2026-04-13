@@ -83,7 +83,7 @@ export default function RegisterPage() {
             <CardHeader className="text-center">
               <Link to="/" className="flex flex-col items-center mb-4">
                 <img 
-                  src="/logo.png" 
+                  src="/logo2.png" 
                   alt="Sopnil Saaj" 
                   className="h-16 w-auto mb-2"
                 />
@@ -166,7 +166,7 @@ export default function RegisterPage() {
           <CardHeader className="text-center">
             <Link to="/" className="flex flex-col items-center mb-4">
               <img 
-                src="/logo.png" 
+                src="/logo2.png" 
                 alt="Sopnil Saaj" 
                 className="h-16 w-auto mb-2"
               />
