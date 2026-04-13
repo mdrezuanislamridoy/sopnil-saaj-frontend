@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { Heart, Target, Award, Users } from 'lucide-react';
 import { Card, CardContent } from '../components/ui/card';
 

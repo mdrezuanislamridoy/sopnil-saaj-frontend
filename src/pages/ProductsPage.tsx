@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, useSearchParams } from 'react-router';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { SlidersHorizontal } from 'lucide-react';
 import ProductCard from '../components/ProductCard';
 import { useProductStore } from '../store/productStore';

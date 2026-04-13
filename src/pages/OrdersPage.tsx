@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { Package, CheckCircle, XCircle, Clock, Truck } from 'lucide-react';
 import { useOrderStore, Order } from '../store/orderStore';
 import { useAuthStore } from '../store/authStore';

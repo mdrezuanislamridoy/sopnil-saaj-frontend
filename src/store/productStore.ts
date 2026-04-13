@@ -91,7 +91,9 @@ export const useProductStore = create<ProductState & { actions: ProductActions }
 
     createProduct: async (data) => {
       try {
-        await apiClient.post('/products', data);
+        await apiClient.post('/products', data, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        });
         await get().actions.fetchProducts();
         toast.success('Product created');
         return true;
@@ -103,7 +105,9 @@ export const useProductStore = create<ProductState & { actions: ProductActions }
 
     updateProduct: async (id, data) => {
       try {
-        await apiClient.patch(`/products/${id}`, data);
+        await apiClient.patch(`/products/${id}`, data, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        });
         await get().actions.fetchProducts();
         toast.success('Product updated');
         return true;
