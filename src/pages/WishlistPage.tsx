@@ -1,8 +1,10 @@
+import { useEffect } from 'react';
 import { Link } from 'react-router';
 import { motion } from 'framer-motion';
 import { Heart, ShoppingCart, Trash2 } from 'lucide-react';
 import { useWishlistStore } from '../store/wishlistStore';
 import { useCartStore } from '../store/cartStore';
+import { useAuthStore } from '../store/authStore';
 import { Button } from '../components/ui/button';
 import { Card, CardContent } from '../components/ui/card';
 import { ImageWithFallback } from '../components/figma/ImageWithFallback';
@@ -10,9 +12,15 @@ import { toast } from 'sonner';
 
 export default function WishlistPage() {
   const wishlist = useWishlistStore(state => state.wishlist);
-  const { removeFromWishlist } = useWishlistStore(state => state.actions);
+  const isAuthenticated = useAuthStore(state => state.isAuthenticated);
+  const { removeFromWishlist, fetchWishlist } = useWishlistStore(state => state.actions);
   const { addToCart } = useCartStore(state => state.actions);
 
+  useEffect(() => {
+    if (isAuthenticated) {
+      fetchWishlist();
+    }
+  }, [isAuthenticated, fetchWishlist]);
 
   const handleAddToCart = (product: any) => {
     const variantId = product.variants?.[0]?.id;

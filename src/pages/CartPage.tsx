@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Link } from 'react-router';
 import { motion } from 'framer-motion';
 import { Trash2, Plus, Minus, ShoppingBag, ArrowRight } from 'lucide-react';
@@ -10,9 +11,14 @@ import { toast } from 'sonner';
 
 export default function CartPage() {
   const cart = useCartStore(state => state.cart);
-  const { updateCartQuantity, removeFromCart } = useCartStore(state => state.actions);
   const isAuthenticated = useAuthStore(state => state.isAuthenticated);
+  const { updateCartQuantity, removeFromCart, fetchCart } = useCartStore(state => state.actions);
 
+  useEffect(() => {
+    if (isAuthenticated) {
+      fetchCart();
+    }
+  }, [isAuthenticated, fetchCart]);
 
   const subtotal = cart.reduce((sum, item) => {
     const price = item.variant?.price || item.product?.variants?.[0]?.price || 0;
@@ -48,7 +54,7 @@ export default function CartPage() {
             আপনার কার্টটি খালি
           </h2>
           <p className="text-muted-foreground mb-8">
-            আপনার কার্টে কোনো প্রোডাক্ট খুঁজে পাওয়া যায়নি। সম্ভবত আপনার আগের ডাটা ক্লিন করা হয়েছে অথবা এখনো কোনো কিছু যোগ করেননি।
+            আপনার কার্টে কোনো প্রোডাক্ট খুঁজে পাওয়া যায়নি। সম্ভবত আপনার আগের ডাটা ক্লিন করা হয়েছে অথবা এখনো কোনো কিছু যোগ করেননি।
           </p>
           <Link to="/products">
             <Button size="lg" className="rounded-full px-8 shadow-lg hover:shadow-primary/20 transition-all">

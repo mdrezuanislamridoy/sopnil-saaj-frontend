@@ -10,6 +10,7 @@ interface WishlistState {
   wishlist: Product[];
   isLoading: boolean;
   error: string | null;
+  wishlistFetched: boolean;
 }
 
 interface WishlistActions {
@@ -25,31 +26,37 @@ export const useWishlistStore = create<WishlistState & { actions: WishlistAction
       wishlist: [],
       isLoading: false,
       error: null,
+      wishlistFetched: false,
 
       actions: {
         fetchWishlist: async () => {
           const isAuth = useAuthStore.getState().isAuthenticated;
+          const { wishlistFetched } = get();
+          
           if (!isAuth) {
-            set({ wishlist: [] });
+            set({ wishlist: [], wishlistFetched: true });
             return;
           }
+
+          // Don't fetch if already fetched
+          if (wishlistFetched) return;
 
           set({ isLoading: true, error: null });
           try {
             const response = await apiClient.get('/wishlists');
             const items = response.data?.data?.items || response.data?.items || [];
             const products = items.map((item: any) => item.product || item);
-            set({ wishlist: products, isLoading: false });
+            set({ wishlist: products, isLoading: false, wishlistFetched: true });
           } catch (error) {
             const axiosErr = error as AxiosError;
             // 404 = backend endpoint not yet deployed; silently fall back to local state
             if (axiosErr.response?.status === 404) {
-              set({ isLoading: false });
+              set({ isLoading: false, wishlistFetched: true });
               return;
             }
             const msg = getErrorMessage(error, 'Failed to load wishlist');
             console.error('Failed to fetch wishlist:', msg);
-            set({ isLoading: false, error: msg });
+            set({ isLoading: false, error: msg, wishlistFetched: true });
           }
         },
 
@@ -99,7 +106,7 @@ export const useWishlistStore = create<WishlistState & { actions: WishlistAction
           }
         },
 
-        clearLocalWishlist: () => set({ wishlist: [], error: null }),
+        clearLocalWishlist: () => set({ wishlist: [], error: null, wishlistFetched: false }),
       }
     }),
     {
@@ -107,4 +114,3 @@ export const useWishlistStore = create<WishlistState & { actions: WishlistAction
     }
   )
 );
-
