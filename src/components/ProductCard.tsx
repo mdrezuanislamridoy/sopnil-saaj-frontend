@@ -2,8 +2,8 @@ import { Link } from 'react-router';
 import { motion } from 'framer-motion';
 import { ShoppingCart, Heart, Star, Eye } from 'lucide-react';
 import { Product, useProductStore } from '../store/productStore';
-import { useCartStore } from '../store/cartStore';
 import { useWishlistStore } from '../store/wishlistStore';
+import { useCartStore } from '../store/cartStore';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
 import { toast } from 'sonner';
@@ -14,12 +14,11 @@ interface ProductCardProps {
 }
 
 export default function ProductCard({ product }: ProductCardProps) {
-  const { addToCart } = useCartStore(state => state.actions);
-  const { addToWishlist, removeFromWishlist } = useWishlistStore(state => state.actions);
-  const wishlist = useWishlistStore(state => state.wishlist);
-
-  
-  const categories = useProductStore(state => state.categories);
+  const cartAddToCart = useCartStore((s) => s.addToCart);
+  const wishlist = useWishlistStore((s) => s.wishlist);
+  const wishlistAddToWishlist = useWishlistStore((s) => s.addToWishlist);
+  const wishlistRemoveFromWishlist = useWishlistStore((s) => s.removeFromWishlist);
+  const categories = useProductStore((s) => s.categories);
   const categoryName = categories.find(c => c.id === product.categoryId)?.name || 'Uncategorized';
 
   const isInWishlist = wishlist.some(item => item.id === product.id);
@@ -33,19 +32,21 @@ export default function ProductCard({ product }: ProductCardProps) {
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
-    if (firstVariant) {
-      addToCart(product, 1, firstVariant.id);
-    } else {
+    if (!firstVariant) {
       toast.error('Select a size first');
+      return;
     }
+    cartAddToCart(product, 1, firstVariant.id);
   };
 
-  const handleToggleWishlist = (e: React.MouseEvent) => {
+  const handleToggleWishlist = async (e: React.MouseEvent) => {
     e.preventDefault();
+    e.stopPropagation();
+    
     if (isInWishlist) {
-      removeFromWishlist(product.id);
+      await wishlistRemoveFromWishlist(product.id);
     } else {
-      addToWishlist(product);
+      await wishlistAddToWishlist(product);
     }
   };
 
@@ -81,14 +82,14 @@ export default function ProductCard({ product }: ProductCardProps) {
 
             {/* Quick Actions */}
             <div className="absolute top-3 right-3 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-              <Button
-                size="icon"
-                variant="secondary"
-                className="rounded-full bg-white/90 backdrop-blur-sm hover:bg-white shadow-lg"
+              <button
+                className="h-10 w-10 rounded-full bg-white/90 backdrop-blur-sm hover:bg-white shadow-lg flex items-center justify-center transition-colors"
                 onClick={handleToggleWishlist}
+                type="button"
+                title={isInWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
               >
-                <Heart className={`h-4 w-4 ${isInWishlist ? 'fill-destructive text-destructive' : ''}`} />
-              </Button>
+                <Heart className={`h-4 w-4 transition-all ${isInWishlist ? 'fill-destructive text-destructive' : 'text-foreground'}`} />
+              </button>
               <Button
                 size="icon"
                 variant="secondary"

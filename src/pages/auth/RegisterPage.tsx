@@ -11,7 +11,9 @@ import { toast } from 'sonner';
 
 export default function RegisterPage() {
   const navigate = useNavigate();
-  const { register, verifyEmail, resendVerification } = useAuthStore(state => state.actions);
+  const register = useAuthStore(state => state.register);
+  const verifyEmail = useAuthStore(state => state.verifyEmail);
+  const resendVerification = useAuthStore(state => state.resendVerification);
   const isLoading = useAuthStore(state => state.isLoading);
 
   const [step, setStep] = useState<'register' | 'verify'>('register');

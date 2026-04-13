@@ -87,7 +87,7 @@ export default function Footer() {
               <img 
                 src="/logo2.png" 
                 alt="Sopnil Saaj" 
-                className="h-12 w-auto mb-2"
+                className="h-12 w-46 mb-2"
               />
               <span className="english-font text-xs text-muted-foreground tracking-wider">
                 Dreamy Fashion

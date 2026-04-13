@@ -12,7 +12,7 @@ import { useEffect, useMemo } from "react";
 export default function HomePage() {
   const products = useProductStore(state => state.products);
   const categories = useProductStore(state => state.categories);
-  const { fetchProducts } = useProductStore(state => state.actions);
+  const fetchProducts = useProductStore(state => state.fetchProducts);
 
 
   useEffect(() => {

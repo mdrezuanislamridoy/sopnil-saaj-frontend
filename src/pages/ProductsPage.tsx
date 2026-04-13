@@ -19,7 +19,7 @@ export default function ProductsPage() {
   
   const products = useProductStore(state => state.products);
   const categories = useProductStore(state => state.categories);
-  const { fetchProducts } = useProductStore(state => state.actions);
+  const fetchProducts = useProductStore(state => state.fetchProducts);
 
 
   const [selectedCategories, setSelectedCategories] = useState<string[]>(

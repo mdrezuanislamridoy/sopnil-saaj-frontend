@@ -12,7 +12,10 @@ import { toast } from 'sonner';
 
 export default function AdminCategories() {
   const categories = useProductStore(state => state.categories);
-  const { fetchCategories, createCategory, updateCategory, deleteCategory } = useProductStore(state => state.actions);
+  const fetchCategories = useProductStore(state => state.fetchCategories);
+  const createCategory = useProductStore(state => state.createCategory);
+  const updateCategory = useProductStore(state => state.updateCategory);
+  const deleteCategory = useProductStore(state => state.deleteCategory);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<any>(null);

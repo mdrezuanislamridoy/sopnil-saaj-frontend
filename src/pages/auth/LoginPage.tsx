@@ -11,7 +11,7 @@ import { toast } from 'sonner';
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const login = useAuthStore(state => state.actions.login);
+  const login = useAuthStore(state => state.login);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

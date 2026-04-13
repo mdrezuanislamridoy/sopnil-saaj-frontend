@@ -14,8 +14,9 @@ export default function ProfilePage() {
   const navigate = useNavigate();
   const user = useAuthStore(state => state.user);
   const isAuthenticated = useAuthStore(state => state.isAuthenticated);
-  const profileFetched = useAuthStore(state => state.profileFetched);
-  const { logout, fetchProfile } = useAuthStore(state => state.actions);
+  const isLoading = useAuthStore(state => state.isLoading);
+  const logout = useAuthStore(state => state.logout);
+  const fetchProfile = useAuthStore(state => state.fetchProfile);
 
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({
@@ -27,10 +28,13 @@ export default function ProfilePage() {
   useEffect(() => {
     if (!isAuthenticated) {
       navigate('/login');
-    } else if (!user && !profileFetched) {
+      return;
+    }
+
+    if (!user) {
       fetchProfile();
     }
-  }, [isAuthenticated, profileFetched, navigate]);
+  }, [isAuthenticated, user, navigate, fetchProfile]);
 
   useEffect(() => {
     if (user) {
@@ -47,21 +51,41 @@ export default function ProfilePage() {
   };
 
   const handleSave = async () => {
-    // In a real app, you would call an updateProfile API here
     toast.success('Profile update logic placeholder');
     setIsEditing(false);
   };
 
-  const handleLogout = () => {
-    logout();
-    toast.success('Logged out successfully');
+  const handleLogout = async () => {
+    await logout();
     navigate('/');
   };
 
-  if (!isAuthenticated || !user) {
+  // Show loading spinner while fetching profile
+  if (isLoading || (!user && isAuthenticated)) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Loading profile...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // If not authenticated, redirect to login
+  if (!isAuthenticated) {
+    return null;
+  }
+
+  // If user data is still not available after loading, show error
+  if (!user) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold text-foreground mb-3">Unable to load profile</h2>
+          <p className="text-muted-foreground mb-6">Please try logging in again</p>
+          <Button onClick={() => navigate('/login')}>Go to Login</Button>
+        </div>
       </div>
     );
   }
@@ -97,10 +121,18 @@ export default function ProfilePage() {
               <p className="text-sm text-muted-foreground mb-6">{user.email}</p>
               
               <div className="space-y-2">
-                <Button variant="outline" className="w-full" onClick={() => navigate('/orders')}>
+                <Button 
+                  variant="outline" 
+                  className="w-full" 
+                  onClick={() => navigate('/orders')}
+                >
                   My Orders
                 </Button>
-                <Button variant="outline" className="w-full" onClick={() => navigate('/wishlist')}>
+                <Button 
+                  variant="outline" 
+                  className="w-full" 
+                  onClick={() => navigate('/wishlist')}
+                >
                   Wishlist
                 </Button>
                 <Button

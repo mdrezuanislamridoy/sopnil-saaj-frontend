@@ -1,7 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Package, MapPin, Phone, User, Calendar, CreditCard } from 'lucide-react';
+import { ArrowLeft, Package, MapPin, Phone, User, Calendar, CreditCard, Truck, CheckCircle, Clock } from 'lucide-react';
 import { useOrderStore } from '../store/orderStore';
 import { useAuthStore } from '../store/authStore';
 import { Button } from '../components/ui/button';
@@ -13,9 +13,11 @@ export default function OrderDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const currentOrder = useOrderStore(state => state.currentOrder);
-  const { fetchOrderById } = useOrderStore(state => state.actions);
+  const fetchOrderById = useOrderStore(state => state.fetchOrderById);
+  const cancelOrder = useOrderStore(state => state.cancelOrder);
   const isLoading = useOrderStore(state => state.isLoading);
   const isAuthenticated = useAuthStore(state => state.isAuthenticated);
+  const [isCancelling, setIsCancelling] = useState(false);
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -27,20 +29,31 @@ export default function OrderDetailPage() {
     }
   }, [id, isAuthenticated, fetchOrderById, navigate]);
 
-  const getStatusColor = (status: string) => {
-    switch (status.toUpperCase()) {
-      case 'DELIVERED':
-        return 'bg-green-500';
-      case 'CANCELLED':
-        return 'bg-red-500';
-      case 'SHIPPED':
-        return 'bg-blue-500';
-      case 'PROCESSING':
-        return 'bg-indigo-500';
-      default:
-        return 'bg-yellow-500';
+  const handleCancelOrder = async () => {
+    if (!id) return;
+    setIsCancelling(true);
+    const success = await cancelOrder(id);
+    setIsCancelling(false);
+    if (success) {
+      await fetchOrderById(id);
     }
   };
+
+  const getStatusIcon = (status: string) => {
+    switch (status.toUpperCase()) {
+      case 'DELIVERED':
+        return <CheckCircle className="h-5 w-5" />;
+      case 'SHIPPED':
+        return <Truck className="h-5 w-5" />;
+      case 'PROCESSING':
+        return <Package className="h-5 w-5" />;
+      default:
+        return <Clock className="h-5 w-5" />;
+    }
+  };
+
+  const orderStatuses = ['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED'];
+  const currentStatusIndex = orderStatuses.indexOf(currentOrder?.status || 'PENDING');
 
   if (isLoading) {
     return (
@@ -86,7 +99,7 @@ export default function OrderDetailPage() {
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
               <div>
                 <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-2">
-                  Order #{currentOrder.id.slice(-8).toUpperCase()}
+                  Order #{currentOrder.id}
                 </h1>
                 <p className="text-muted-foreground flex items-center gap-2">
                   <Calendar className="h-4 w-4" />
@@ -99,9 +112,27 @@ export default function OrderDetailPage() {
                   })}
                 </p>
               </div>
-              <Badge className={`${getStatusColor(currentOrder.status)} border-none text-white text-lg px-4 py-2`}>
-                {currentOrder.status}
-              </Badge>
+              <div className="flex items-center gap-3">
+                <Badge className={`${
+                  currentOrder.status === 'DELIVERED' ? 'bg-green-500' :
+                  currentOrder.status === 'CANCELLED' ? 'bg-red-500' :
+                  currentOrder.status === 'SHIPPED' ? 'bg-blue-500' :
+                  currentOrder.status === 'PROCESSING' ? 'bg-indigo-500' :
+                  'bg-yellow-500'
+                } border-none text-white text-lg px-4 py-2 flex items-center gap-2`}>
+                  {getStatusIcon(currentOrder.status)}
+                  {currentOrder.status}
+                </Badge>
+                {currentOrder.status === 'PENDING' && (
+                  <Button
+                    variant="destructive"
+                    onClick={handleCancelOrder}
+                    disabled={isCancelling}
+                  >
+                    {isCancelling ? 'Cancelling...' : 'Cancel Order'}
+                  </Button>
+                )}
+              </div>
             </div>
           </motion.div>
         </div>
@@ -111,6 +142,41 @@ export default function OrderDetailPage() {
         <div className="grid lg:grid-cols-3 gap-8">
           {/* Order Items */}
           <div className="lg:col-span-2 space-y-6">
+            {/* Status Timeline */}
+            {currentOrder.status !== 'CANCELLED' && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Order Status</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    {orderStatuses.map((status, index) => (
+                      <div key={status} className="flex items-center gap-4">
+                        <div className={`flex items-center justify-center w-10 h-10 rounded-full ${
+                          index <= currentStatusIndex ? 'bg-primary text-white' : 'bg-muted text-muted-foreground'
+                        }`}>
+                          {index <= currentStatusIndex ? (
+                            <CheckCircle className="h-5 w-5" />
+                          ) : (
+                            <Clock className="h-5 w-5" />
+                          )}
+                        </div>
+                        <div className="flex-1">
+                          <p className={`font-medium ${
+                            index <= currentStatusIndex ? 'text-foreground' : 'text-muted-foreground'
+                          }`}>
+                            {status}
+                          </p>
+                          {index === currentStatusIndex && (
+                            <p className="text-sm text-primary">Current Status</p>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
             <Card>
               <CardHeader>
                 <CardTitle>Order Items</CardTitle>

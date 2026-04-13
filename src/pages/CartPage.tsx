@@ -12,7 +12,9 @@ import { toast } from 'sonner';
 export default function CartPage() {
   const cart = useCartStore(state => state.cart);
   const isAuthenticated = useAuthStore(state => state.isAuthenticated);
-  const { updateCartQuantity, removeFromCart, fetchCart } = useCartStore(state => state.actions);
+  const fetchCart = useCartStore(state => state.fetchCart);
+  const updateCartQuantity = useCartStore(state => state.updateCartQuantity);
+  const removeFromCart = useCartStore(state => state.removeFromCart);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -24,9 +26,10 @@ export default function CartPage() {
     const price = item.variant?.price || item.product?.variants?.[0]?.price || 0;
     return sum + (Number(price) * (item.quantity || 0));
   }, 0);
-  
-  const shipping = subtotal > 500 ? 0 : 60;
-  const total = subtotal + shipping;
+
+  const formatPrice = (price: number) => {
+    return Number(price).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  };
 
   const handleQuantityChange = (itemId: string, newQuantity: number) => {
     if (newQuantity < 1) return;
@@ -91,9 +94,10 @@ export default function CartPage() {
           {/* Cart Items */}
           <div className="lg:col-span-2 space-y-4">
             {cart.map(item => {
-              if (!item.product) return null; // Safety against legacy data
+              if (!item.product) return null;
 
               const itemPrice = item.variant?.price || item.product?.variants?.[0]?.price || 0;
+              const imageUrl = item.product?.images?.[0]?.url || '';
               
               return (
                 <Card key={item.id}>
@@ -101,7 +105,7 @@ export default function CartPage() {
                     <div className="flex gap-4">
                       <div className="w-24 h-24 md:w-32 md:h-32 rounded-xl overflow-hidden bg-muted/30 flex-shrink-0">
                         <ImageWithFallback
-                          src={item.product?.images?.[0]?.url || ''}
+                          src={imageUrl}
                           alt={item.product?.name || 'Product'}
                           className="w-full h-full object-cover"
                         />
@@ -153,10 +157,10 @@ export default function CartPage() {
 
                           <div className="text-right">
                             <p className="text-lg font-bold text-primary">
-                              ৳{Number(itemPrice) * item.quantity}
+                              ৳{formatPrice(Number(itemPrice) * item.quantity)}
                             </p>
                             <p className="text-sm text-muted-foreground">
-                              ৳{itemPrice} each
+                              ৳{formatPrice(itemPrice)} each
                             </p>
                           </div>
                         </div>
@@ -175,23 +179,10 @@ export default function CartPage() {
                 <h3 className="font-semibold text-lg mb-4">Order Summary</h3>
                 
                 <div className="space-y-3 mb-6">
-                  <div className="flex justify-between text-muted-foreground">
-                    <span>Subtotal</span>
-                    <span>৳{subtotal}</span>
-                  </div>
-                  <div className="flex justify-between text-muted-foreground">
-                    <span>Shipping</span>
-                    <span>{shipping === 0 ? 'Free' : `৳${shipping}`}</span>
-                  </div>
-                  {subtotal > 0 && subtotal < 500 && (
-                    <p className="text-sm text-muted-foreground">
-                      Add ৳{500 - subtotal} more for free shipping
-                    </p>
-                  )}
                   <div className="border-t pt-3">
                     <div className="flex justify-between font-bold text-lg">
                       <span>Total</span>
-                      <span className="text-primary">৳{total}</span>
+                      <span className="text-primary">৳{formatPrice(subtotal)}</span>
                     </div>
                   </div>
                 </div>

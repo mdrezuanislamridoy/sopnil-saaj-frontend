@@ -8,7 +8,8 @@ import { toast } from 'sonner';
 
 export default function AdminOrders() {
   const orders = useOrderStore(state => state.orders);
-  const { fetchAllOrders, updateOrderStatus } = useOrderStore(state => state.actions);
+  const fetchAllOrders = useOrderStore(state => state.fetchAllOrders);
+  const updateOrderStatus = useOrderStore(state => state.updateOrderStatus);
   const isLoading = useOrderStore(state => state.isLoading);
 
 

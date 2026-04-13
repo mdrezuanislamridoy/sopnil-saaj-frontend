@@ -13,8 +13,9 @@ import { toast } from 'sonner';
 export default function WishlistPage() {
   const wishlist = useWishlistStore(state => state.wishlist);
   const isAuthenticated = useAuthStore(state => state.isAuthenticated);
-  const { removeFromWishlist, fetchWishlist } = useWishlistStore(state => state.actions);
-  const { addToCart } = useCartStore(state => state.actions);
+  const fetchWishlist = useWishlistStore(state => state.fetchWishlist);
+  const removeFromWishlist = useWishlistStore(state => state.removeFromWishlist);
+  const addToCart = useCartStore(state => state.addToCart);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -76,6 +77,7 @@ export default function WishlistPage() {
           {wishlist.map(product => {
              const price = product.variants?.[0]?.price || 0;
              const imageUrl = product.images?.[0]?.url || '';
+             const formattedPrice = Number(price).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
              return (
               <Card key={product.id} className="group">
@@ -96,7 +98,7 @@ export default function WishlistPage() {
                         {product.name}
                       </h3>
                     </Link>
-                    <p className="text-lg font-bold text-primary">৳{price}</p>
+                    <p className="text-lg font-bold text-primary">৳{formattedPrice}</p>
 
                     <div className="flex gap-2">
                       <Button

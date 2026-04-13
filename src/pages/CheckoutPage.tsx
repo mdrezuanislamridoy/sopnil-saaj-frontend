@@ -6,6 +6,7 @@ import { useCartStore } from "../store/cartStore";
 import { useOrderStore } from "../store/orderStore";
 import { useAuthStore } from "../store/authStore";
 import { Button } from "../components/ui/button";
+import { ImageWithFallback } from "../components/figma/ImageWithFallback";
 import {
   Card,
   CardContent,
@@ -35,8 +36,8 @@ import {
 export default function CheckoutPage() {
   const navigate = useNavigate();
   const cart = useCartStore((state) => state.cart);
-  const { clearCart } = useCartStore((state) => state.actions);
-  const { createOrder } = useOrderStore((state) => state.actions);
+  const clearCart = useCartStore((state) => state.clearCart);
+  const createOrder = useOrderStore((state) => state.createOrder);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
 
@@ -70,6 +71,10 @@ export default function CheckoutPage() {
     0
   );
   const total = subtotal + shippingCharge;
+
+  const formatPrice = (price: number) => {
+    return Number(price).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  };
 
   const handleInputChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
@@ -327,18 +332,25 @@ export default function CheckoutPage() {
                 <CardTitle>Order Summary</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="space-y-2">
+                <div className="space-y-3">
                   {cart.map((item) => (
-                    <div key={item.id} className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">
-                        {item.product.name} × {item.quantity}
-                      </span>
-                      <span>
-                        ৳
-                        {(item.variant?.price ||
-                          item.product.variants?.[0]?.price ||
-                          0) * item.quantity}
-                      </span>
+                    <div key={item.id} className="flex gap-3 items-start">
+                      <div className="w-12 h-12 rounded-lg overflow-hidden bg-muted/30 flex-shrink-0">
+                        <ImageWithFallback
+                          src={item.product?.images?.[0]?.url || ''}
+                          alt={item.product?.name || 'Product'}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium truncate">{item.product.name}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {item.quantity} × ৳{formatPrice(item.variant?.price || item.product.variants?.[0]?.price || 0)}
+                        </p>
+                      </div>
+                      <p className="text-sm font-semibold text-right">
+                        ৳{formatPrice((item.variant?.price || item.product.variants?.[0]?.price || 0) * item.quantity)}
+                      </p>
                     </div>
                   ))}
                 </div>
@@ -346,7 +358,7 @@ export default function CheckoutPage() {
                 <div className="border-t pt-4 space-y-2">
                   <div className="flex justify-between text-muted-foreground text-sm">
                     <span>Subtotal</span>
-                    <span>৳{subtotal}</span>
+                    <span>৳{formatPrice(subtotal)}</span>
                   </div>
 
                   <div className="flex justify-between text-sm">
@@ -356,7 +368,7 @@ export default function CheckoutPage() {
                     </span>
                     {formData.district ? (
                       <span className="font-medium text-primary">
-                        ৳{shippingCharge}
+                        ৳{formatPrice(shippingCharge)}
                       </span>
                     ) : (
                       <span className="text-muted-foreground italic text-xs">
@@ -376,7 +388,7 @@ export default function CheckoutPage() {
                   <div className="flex justify-between font-bold text-lg pt-2 border-t">
                     <span>Total</span>
                     <span className="text-primary">
-                      ৳{formData.district ? total : subtotal}
+                      ৳{formatPrice(formData.district ? total : subtotal)}
                       {!formData.district && (
                         <span className="text-xs font-normal text-muted-foreground ml-1">
                           + delivery
@@ -422,7 +434,7 @@ export default function CheckoutPage() {
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Delivery:</span>
                     <span className="font-semibold text-foreground">
-                      ৳{shippingCharge}
+                      ৳{formatPrice(shippingCharge)}
                     </span>
                   </div>
                   <div className="flex justify-between text-sm">
@@ -435,7 +447,7 @@ export default function CheckoutPage() {
                   </div>
                   <div className="flex justify-between text-base font-bold border-t pt-2 mt-2">
                     <span>Total Amount:</span>
-                    <span className="text-primary">৳{total}</span>
+                    <span className="text-primary">৳{formatPrice(total)}</span>
                   </div>
                 </div>
               </AlertDialogDescription>

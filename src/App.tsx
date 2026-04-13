@@ -12,18 +12,17 @@ export default function App() {
   const token = useAuthStore((s) => s.token);
   const authLoading = useAuthStore((s) => s.isLoading);
   const profileFetched = useAuthStore((s) => s.profileFetched);
-  const fetchProfile = useAuthStore((s) => s.actions.fetchProfile);
+  const fetchProfile = useAuthStore((s) => s.fetchProfile);
 
   // ✅ Cart
-  const cartLoading = useCartStore((s) => s.isLoading);
-  const fetchCart = useCartStore((s) => s.actions.fetchCart);
+  const fetchCart = useCartStore((s) => s.fetchCart);
 
   // ✅ Product
   const categoriesPresent = useProductStore((s) => s.categories.length > 0);
-  const fetchCategories = useProductStore((s) => s.actions.fetchCategories);
+  const fetchCategories = useProductStore((s) => s.fetchCategories);
 
   // ✅ Wishlist
-  const fetchWishlist = useWishlistStore((s) => s.actions.fetchWishlist);
+  const fetchWishlist = useWishlistStore((s) => s.fetchWishlist);
 
   useEffect(() => {
     // 🔹 Public data (no auth needed)
@@ -33,15 +32,11 @@ export default function App() {
 
     // 🔹 Private data (needs token)
     if (token) {
-      // ✅ prevent infinite profile call
       if (!profileFetched && !authLoading) {
         fetchProfile();
       }
 
-      if (!cartLoading) {
-        fetchCart();
-      }
-
+      fetchCart();
       fetchWishlist();
     }
   }, [
@@ -49,7 +44,6 @@ export default function App() {
     categoriesPresent,
     profileFetched,
     authLoading,
-    cartLoading,
     fetchProfile,
     fetchCart,
     fetchCategories,

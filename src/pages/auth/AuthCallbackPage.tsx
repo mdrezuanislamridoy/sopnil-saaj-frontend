@@ -6,7 +6,8 @@ import { toast } from 'sonner';
 export default function AuthCallbackPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-    const { setTokens, fetchProfile } = useAuthStore(state => state.actions);
+  const setTokens = useAuthStore(state => state.setTokens);
+  const fetchProfile = useAuthStore(state => state.fetchProfile);
 
   useEffect(() => {
     const accessToken = searchParams.get('accessToken');

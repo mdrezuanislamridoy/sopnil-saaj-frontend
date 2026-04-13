@@ -6,111 +6,142 @@ import { Product } from './productStore';
 import { toast } from 'sonner';
 import { AxiosError } from 'axios';
 
-interface WishlistState {
-  wishlist: Product[];
-  isLoading: boolean;
-  error: string | null;
-  wishlistFetched: boolean;
+interface WishlistItem {
+  id: string;
+  product: Product;
 }
 
-interface WishlistActions {
+interface WishlistState {
+  wishlist: Product[];
+  wishlistItems: WishlistItem[];
+  isLoading: boolean;
+  error: string | null;
   fetchWishlist: () => Promise<void>;
   addToWishlist: (product: Product) => Promise<void>;
   removeFromWishlist: (productId: string) => Promise<void>;
   clearLocalWishlist: () => void;
 }
 
-export const useWishlistStore = create<WishlistState & { actions: WishlistActions }>()(
+export const useWishlistStore = create<WishlistState>()(
   persist(
     (set, get) => ({
       wishlist: [],
+      wishlistItems: [],
       isLoading: false,
       error: null,
-      wishlistFetched: false,
 
-      actions: {
-        fetchWishlist: async () => {
-          const isAuth = useAuthStore.getState().isAuthenticated;
-          const { wishlistFetched } = get();
-          
-          if (!isAuth) {
-            set({ wishlist: [], wishlistFetched: true });
+      fetchWishlist: async () => {
+        const isAuth = useAuthStore.getState().isAuthenticated;
+        
+        if (!isAuth) {
+          set({ wishlist: [], wishlistItems: [] });
+          return;
+        }
+
+        set({ isLoading: true, error: null });
+        try {
+          const response = await apiClient.get('/wishlists');
+          const wishlistData = response.data?.data;
+          const items = wishlistData?.items || [];
+          const products = items.map((item: WishlistItem) => item.product);
+          set({ wishlist: products, wishlistItems: items, isLoading: false });
+        } catch (error) {
+          const axiosErr = error as AxiosError;
+          if (axiosErr.response?.status === 404) {
+            set({ isLoading: false });
             return;
           }
+          const msg = getErrorMessage(error, 'Failed to load wishlist');
+          console.error('Failed to fetch wishlist:', msg);
+          set({ isLoading: false, error: msg });
+        }
+      },
 
-          // Don't fetch if already fetched
-          if (wishlistFetched) return;
+      addToWishlist: async (product) => {
+        const isAuth = useAuthStore.getState().isAuthenticated;
+        if (!isAuth) {
+          toast.error('Please login to use the wishlist');
+          return;
+        }
 
-          set({ isLoading: true, error: null });
-          try {
-            const response = await apiClient.get('/wishlists');
-            const items = response.data?.data?.items || response.data?.items || [];
-            const products = items.map((item: any) => item.product || item);
-            set({ wishlist: products, isLoading: false, wishlistFetched: true });
-          } catch (error) {
-            const axiosErr = error as AxiosError;
-            // 404 = backend endpoint not yet deployed; silently fall back to local state
-            if (axiosErr.response?.status === 404) {
-              set({ isLoading: false, wishlistFetched: true });
-              return;
-            }
-            const msg = getErrorMessage(error, 'Failed to load wishlist');
-            console.error('Failed to fetch wishlist:', msg);
-            set({ isLoading: false, error: msg, wishlistFetched: true });
-          }
-        },
+        const existing = get().wishlist.find(p => p.id === product.id);
+        if (existing) {
+          toast.info('Already in wishlist');
+          return;
+        }
 
-        addToWishlist: async (product) => {
-          const isAuth = useAuthStore.getState().isAuthenticated;
-          if (!isAuth) {
-            toast.error('Please login to use the wishlist');
+        // Optimistic update
+        set((state) => ({ wishlist: [...state.wishlist, product] }));
+        toast.success('Added to wishlist');
+
+        try {
+          await apiClient.post('/wishlists/items', { productId: product.id });
+          // Refresh wishlist to get the item ID
+          await get().fetchWishlist();
+        } catch (error) {
+          // Revert on error
+          set((state) => ({
+            wishlist: state.wishlist.filter(item => item.id !== product.id),
+          }));
+          const axiosErr = error as AxiosError;
+          if (axiosErr.response?.status === 404) {
+            toast.error('Product not found');
             return;
           }
-
-          const existing = get().wishlist.find(p => p.id === product.id);
-          if (existing) return;
-
-          // Optimistically update UI first
-          set((state) => ({ wishlist: [...state.wishlist, product] }));
-          toast.success('Added to wishlist');
-
-          try {
-            await apiClient.post('/wishlists', { productId: product.id });
-          } catch (error) {
-            const axiosErr = error as AxiosError;
-            // 404 = endpoint not yet available; keep local copy, don't confuse the user
-            if (axiosErr.response?.status === 404) return;
-            const msg = getErrorMessage(error, 'Could not sync wishlist');
-            console.error('Failed to add to backend wishlist:', msg);
-            // Don't show a toast here — the item IS in local wishlist, just not synced
+          if (axiosErr.response?.status === 400) {
+            toast.error('Already in wishlist');
+            return;
           }
-        },
+          const msg = getErrorMessage(error, 'Failed to add to wishlist');
+          console.error('Failed to add to backend wishlist:', msg);
+          toast.error(msg);
+        }
+      },
 
-        removeFromWishlist: async (productId) => {
-          const isAuth = useAuthStore.getState().isAuthenticated;
-          if (!isAuth) return;
+      removeFromWishlist: async (productId) => {
+        const isAuth = useAuthStore.getState().isAuthenticated;
+        if (!isAuth) return;
 
-          // Optimistically remove from UI
+        // Find the wishlist item ID
+        const wishlistItem = get().wishlistItems.find(item => item.product.id === productId);
+        if (!wishlistItem) {
           set((state) => ({
             wishlist: state.wishlist.filter(item => item.id !== productId),
           }));
-          toast.success('Removed from wishlist');
+          return;
+        }
 
-          try {
-            await apiClient.delete(`/wishlists/${productId}`);
-          } catch (error) {
-            const axiosErr = error as AxiosError;
-            if (axiosErr.response?.status === 404) return;
-            const msg = getErrorMessage(error, 'Could not sync wishlist');
-            console.error('Failed to remove from backend wishlist:', msg);
-          }
-        },
+        // Optimistic update
+        set((state) => ({
+          wishlist: state.wishlist.filter(item => item.id !== productId),
+          wishlistItems: state.wishlistItems.filter(item => item.id !== wishlistItem.id),
+        }));
+        toast.success('Removed from wishlist');
 
-        clearLocalWishlist: () => set({ wishlist: [], error: null, wishlistFetched: false }),
-      }
+        try {
+          await apiClient.delete(`/wishlists/items/${wishlistItem.id}`);
+        } catch (error) {
+          // Revert on error
+          set((state) => ({
+            wishlist: [...state.wishlist, get().wishlist.find(p => p.id === productId) || { id: productId } as Product],
+            wishlistItems: [...state.wishlistItems, wishlistItem],
+          }));
+          const axiosErr = error as AxiosError;
+          if (axiosErr.response?.status === 404) return;
+          const msg = getErrorMessage(error, 'Failed to remove from wishlist');
+          console.error('Failed to remove from backend wishlist:', msg);
+          toast.error(msg);
+        }
+      },
+
+      clearLocalWishlist: () => set({ wishlist: [], wishlistItems: [], error: null }),
     }),
     {
       name: 'wishlist-store',
+      partialize: (state) => ({
+        wishlist: state.wishlist,
+        wishlistItems: state.wishlistItems,
+      }),
     }
   )
 );
