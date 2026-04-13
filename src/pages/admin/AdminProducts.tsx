@@ -20,6 +20,226 @@ interface ProductVariant {
   stock: number;
 }
 
+interface ProductFormFieldsProps {
+  formData: {
+    name: string;
+    slug: string;
+    description: string;
+    sku: string;
+    categoryId: string;
+    isFeatured: boolean;
+  };
+  setFormData: (data: any) => void;
+  categories: any[];
+  variants: ProductVariant[];
+  handleAddVariant: () => void;
+  handleRemoveVariant: (index: number) => void;
+  handleVariantChange: (index: number, field: keyof ProductVariant, value: any) => void;
+  setImages: (files: File[]) => void;
+  imagePreviews: string[];
+  setImagePreviews: (previews: string[]) => void;
+  selectedProduct: any;
+  images: File[];
+}
+
+const ProductFormFields = ({
+  formData,
+  setFormData,
+  categories,
+  variants,
+  handleAddVariant,
+  handleRemoveVariant,
+  handleVariantChange,
+  setImages,
+  imagePreviews,
+  setImagePreviews,
+  selectedProduct,
+  images
+}: ProductFormFieldsProps) => (
+  <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-2">
+    <div className="grid grid-cols-2 gap-4">
+      <div>
+        <Label htmlFor="name">Product Name *</Label>
+        <Input
+          id="name"
+          value={formData.name}
+          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+          placeholder="Classic T-Shirt"
+        />
+      </div>
+      <div>
+        <Label htmlFor="slug">Slug</Label>
+        <Input
+          id="slug"
+          value={formData.slug}
+          onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
+          placeholder="classic-t-shirt"
+        />
+      </div>
+    </div>
+
+    <div>
+      <Label htmlFor="description">Description</Label>
+      <Textarea
+        id="description"
+        value={formData.description}
+        onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+        placeholder="Product description..."
+        rows={3}
+      />
+    </div>
+
+    <div className="grid grid-cols-2 gap-4">
+      <div>
+        <Label htmlFor="sku">SKU</Label>
+        <Input
+          id="sku"
+          value={formData.sku}
+          onChange={(e) => setFormData({ ...formData, sku: e.target.value })}
+          placeholder="SKU-001"
+        />
+      </div>
+      <div>
+        <Label htmlFor="category">Category *</Label>
+        <Select value={formData.categoryId} onValueChange={(value) => setFormData({ ...formData, categoryId: value })}>
+          <SelectTrigger>
+            <SelectValue placeholder="Select category" />
+          </SelectTrigger>
+          <SelectContent>
+            {categories.map((cat) => (
+              <SelectItem key={cat.id} value={cat.id}>
+                {cat.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+    </div>
+
+    <div className="flex items-center gap-2">
+      <input
+        type="checkbox"
+        id="featured"
+        checked={formData.isFeatured}
+        onChange={(e) => setFormData({ ...formData, isFeatured: e.target.checked })}
+        className="w-4 h-4"
+      />
+      <Label htmlFor="featured">Featured Product</Label>
+    </div>
+
+    <div>
+      <div className="flex justify-between items-center mb-2">
+        <Label>Variants *</Label>
+        <Button type="button" size="sm" onClick={handleAddVariant}>
+          <Plus className="h-3 w-3 mr-1" />
+          Add Variant
+        </Button>
+      </div>
+      <div className="space-y-2">
+        {variants.map((variant, index) => (
+          <div key={index} className="flex gap-2 items-end p-3 border rounded-lg">
+            <div className="flex-1">
+              <Label className="text-xs">Size</Label>
+              <Input
+                value={variant.size}
+                onChange={(e) => handleVariantChange(index, 'size', e.target.value)}
+                placeholder="M"
+              />
+            </div>
+            <div className="flex-1">
+              <Label className="text-xs">Price</Label>
+              <Input
+                type="number"
+                value={variant.price}
+                onChange={(e) => handleVariantChange(index, 'price', parseFloat(e.target.value) || 0)}
+                placeholder="29.99"
+              />
+            </div>
+            <div className="flex-1">
+              <Label className="text-xs">Compare Price</Label>
+              <Input
+                type="number"
+                value={variant.comparePrice || ''}
+                onChange={(e) => handleVariantChange(index, 'comparePrice', parseFloat(e.target.value) || 0)}
+                placeholder="39.99"
+              />
+            </div>
+            <div className="flex-1">
+              <Label className="text-xs">Stock</Label>
+              <Input
+                type="number"
+                value={variant.stock}
+                onChange={(e) => handleVariantChange(index, 'stock', parseInt(e.target.value) || 0)}
+                placeholder="100"
+              />
+            </div>
+            {variants.length > 1 && (
+              <Button
+                type="button"
+                variant="destructive"
+                size="icon"
+                onClick={() => handleRemoveVariant(index)}
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <div>
+      <Label htmlFor="images">Product Images (Max 5)</Label>
+      <Input
+        id="images"
+        type="file"
+        multiple
+        accept="image/*"
+        onChange={(e) => {
+          const files = Array.from(e.target.files || []);
+          if (files.length > 5) {
+            toast.error('Maximum 5 images allowed');
+            return;
+          }
+          setImages(files);
+          
+          const previews: string[] = [];
+          files.forEach(file => {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+              previews.push(reader.result as string);
+              if (previews.length === files.length) {
+                setImagePreviews(previews);
+              }
+            };
+            reader.readAsDataURL(file);
+          });
+        }}
+      />
+      {imagePreviews.length > 0 && (
+        <div className="flex gap-2 mt-3 flex-wrap">
+          {imagePreviews.map((preview, idx) => (
+            <img key={idx} src={preview} alt={`Preview ${idx + 1}`} className="w-20 h-20 object-cover rounded border" />
+          ))}
+        </div>
+      )}
+      {imagePreviews.length === 0 && selectedProduct?.images?.length > 0 && (
+        <div className="mt-3">
+          <p className="text-xs text-muted-foreground mb-2">Current images:</p>
+          <div className="flex gap-2 flex-wrap">
+            {selectedProduct.images.map((img: any, idx: number) => (
+              <img key={idx} src={img.url} alt={`Current ${idx + 1}`} className="w-20 h-20 object-cover rounded border" />
+            ))}
+          </div>
+        </div>
+      )}
+      <p className="text-xs text-muted-foreground mt-1">
+        {images.length} file(s) selected
+      </p>
+    </div>
+  </div>
+);
+
 export default function AdminProducts() {
   const products = useProductStore(state => state.products);
   const categories = useProductStore(state => state.categories);
@@ -137,191 +357,6 @@ export default function AdminProducts() {
     }
   };
 
-  const ProductFormFields = () => (
-    <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-2">
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <Label htmlFor="name">Product Name *</Label>
-          <Input
-            id="name"
-            value={formData.name}
-            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-            placeholder="Classic T-Shirt"
-          />
-        </div>
-        <div>
-          <Label htmlFor="slug">Slug</Label>
-          <Input
-            id="slug"
-            value={formData.slug}
-            onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
-            placeholder="classic-t-shirt"
-          />
-        </div>
-      </div>
-
-      <div>
-        <Label htmlFor="description">Description</Label>
-        <Textarea
-          id="description"
-          value={formData.description}
-          onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-          placeholder="Product description..."
-          rows={3}
-        />
-      </div>
-
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <Label htmlFor="sku">SKU</Label>
-          <Input
-            id="sku"
-            value={formData.sku}
-            onChange={(e) => setFormData({ ...formData, sku: e.target.value })}
-            placeholder="SKU-001"
-          />
-        </div>
-        <div>
-          <Label htmlFor="category">Category *</Label>
-          <Select value={formData.categoryId} onValueChange={(value) => setFormData({ ...formData, categoryId: value })}>
-            <SelectTrigger>
-              <SelectValue placeholder="Select category" />
-            </SelectTrigger>
-            <SelectContent>
-              {categories.map((cat) => (
-                <SelectItem key={cat.id} value={cat.id}>
-                  {cat.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-2">
-        <input
-          type="checkbox"
-          id="featured"
-          checked={formData.isFeatured}
-          onChange={(e) => setFormData({ ...formData, isFeatured: e.target.checked })}
-          className="w-4 h-4"
-        />
-        <Label htmlFor="featured">Featured Product</Label>
-      </div>
-
-      <div>
-        <div className="flex justify-between items-center mb-2">
-          <Label>Variants *</Label>
-          <Button type="button" size="sm" onClick={handleAddVariant}>
-            <Plus className="h-3 w-3 mr-1" />
-            Add Variant
-          </Button>
-        </div>
-        <div className="space-y-2">
-          {variants.map((variant, index) => (
-            <div key={index} className="flex gap-2 items-end p-3 border rounded-lg">
-              <div className="flex-1">
-                <Label className="text-xs">Size</Label>
-                <Input
-                  value={variant.size}
-                  onChange={(e) => handleVariantChange(index, 'size', e.target.value)}
-                  placeholder="M"
-                />
-              </div>
-              <div className="flex-1">
-                <Label className="text-xs">Price</Label>
-                <Input
-                  type="number"
-                  value={variant.price}
-                  onChange={(e) => handleVariantChange(index, 'price', parseFloat(e.target.value))}
-                  placeholder="29.99"
-                />
-              </div>
-              <div className="flex-1">
-                <Label className="text-xs">Compare Price</Label>
-                <Input
-                  type="number"
-                  value={variant.comparePrice || ''}
-                  onChange={(e) => handleVariantChange(index, 'comparePrice', parseFloat(e.target.value))}
-                  placeholder="39.99"
-                />
-              </div>
-              <div className="flex-1">
-                <Label className="text-xs">Stock</Label>
-                <Input
-                  type="number"
-                  value={variant.stock}
-                  onChange={(e) => handleVariantChange(index, 'stock', parseInt(e.target.value))}
-                  placeholder="100"
-                />
-              </div>
-              {variants.length > 1 && (
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="icon"
-                  onClick={() => handleRemoveVariant(index)}
-                >
-                  <X className="h-4 w-4" />
-                </Button>
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div>
-        <Label htmlFor="images">Product Images (Max 5)</Label>
-        <Input
-          id="images"
-          type="file"
-          multiple
-          accept="image/*"
-          onChange={(e) => {
-            const files = Array.from(e.target.files || []);
-            if (files.length > 5) {
-              toast.error('Maximum 5 images allowed');
-              return;
-            }
-            setImages(files);
-            
-            const previews: string[] = [];
-            files.forEach(file => {
-              const reader = new FileReader();
-              reader.onloadend = () => {
-                previews.push(reader.result as string);
-                if (previews.length === files.length) {
-                  setImagePreviews(previews);
-                }
-              };
-              reader.readAsDataURL(file);
-            });
-          }}
-        />
-        {imagePreviews.length > 0 && (
-          <div className="flex gap-2 mt-3 flex-wrap">
-            {imagePreviews.map((preview, idx) => (
-              <img key={idx} src={preview} alt={`Preview ${idx + 1}`} className="w-20 h-20 object-cover rounded border" />
-            ))}
-          </div>
-        )}
-        {imagePreviews.length === 0 && selectedProduct?.images?.length > 0 && (
-          <div className="mt-3">
-            <p className="text-xs text-muted-foreground mb-2">Current images:</p>
-            <div className="flex gap-2 flex-wrap">
-              {selectedProduct.images.map((img: any, idx: number) => (
-                <img key={idx} src={img.url} alt={`Current ${idx + 1}`} className="w-20 h-20 object-cover rounded border" />
-              ))}
-            </div>
-          </div>
-        )}
-        <p className="text-xs text-muted-foreground mt-1">
-          {images.length} file(s) selected
-        </p>
-      </div>
-    </div>
-  );
-
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
@@ -411,7 +446,20 @@ export default function AdminProducts() {
           <DialogHeader>
             <DialogTitle>Add New Product</DialogTitle>
           </DialogHeader>
-          <ProductFormFields />
+          <ProductFormFields 
+            formData={formData}
+            setFormData={setFormData}
+            categories={categories}
+            variants={variants}
+            handleAddVariant={handleAddVariant}
+            handleRemoveVariant={handleRemoveVariant}
+            handleVariantChange={handleVariantChange}
+            setImages={setImages}
+            imagePreviews={imagePreviews}
+            setImagePreviews={setImagePreviews}
+            selectedProduct={selectedProduct}
+            images={images}
+          />
           <DialogFooter>
             <Button variant="outline" onClick={() => { setAddModalOpen(false); resetForm(); }}>
               Cancel
@@ -427,7 +475,20 @@ export default function AdminProducts() {
           <DialogHeader>
             <DialogTitle>Edit Product</DialogTitle>
           </DialogHeader>
-          <ProductFormFields />
+          <ProductFormFields 
+            formData={formData}
+            setFormData={setFormData}
+            categories={categories}
+            variants={variants}
+            handleAddVariant={handleAddVariant}
+            handleRemoveVariant={handleRemoveVariant}
+            handleVariantChange={handleVariantChange}
+            setImages={setImages}
+            imagePreviews={imagePreviews}
+            setImagePreviews={setImagePreviews}
+            selectedProduct={selectedProduct}
+            images={images}
+          />
           <DialogFooter>
             <Button variant="outline" onClick={() => { setEditModalOpen(false); resetForm(); }}>
               Cancel
