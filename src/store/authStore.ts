@@ -19,6 +19,7 @@ interface AuthState {
   isAuthenticated: boolean;
   isLoading: boolean;
   verificationToken: string | null;
+  profileFetched: boolean;
 }
 
 interface AuthActions {
@@ -34,6 +35,9 @@ interface AuthActions {
   setTokens: (accessToken: string, refreshToken?: string) => void;
 }
 
+
+
+
 export const useAuthStore = create<AuthState & { actions: AuthActions }>()(
   persist(
     (set, get) => ({
@@ -43,6 +47,7 @@ export const useAuthStore = create<AuthState & { actions: AuthActions }>()(
       isAuthenticated: false,
       isLoading: false,
       verificationToken: null,
+      profileFetched: false,
 
       actions: {
         login: async (credentials) => {
@@ -54,7 +59,7 @@ export const useAuthStore = create<AuthState & { actions: AuthActions }>()(
             const user = response.data?.data?.user || response.data?.user;
 
             if (token) {
-              set({ token, refreshToken, isAuthenticated: true, user, isLoading: false });
+              set({ token, refreshToken, isAuthenticated: true, user, isLoading: false, profileFetched: true });
               toast.success('Logged in successfully!');
               return true;
             }
@@ -143,7 +148,7 @@ export const useAuthStore = create<AuthState & { actions: AuthActions }>()(
           } catch (e) {
             // Ignore error
           } finally {
-            set({ user: null, token: null, refreshToken: null, isAuthenticated: false });
+            set({ user: null, token: null, refreshToken: null, isAuthenticated: false, profileFetched: false });
             localStorage.removeItem('cart-store');
             localStorage.removeItem('wishlist-store');
             toast.success('Logged out successfully');
@@ -151,37 +156,40 @@ export const useAuthStore = create<AuthState & { actions: AuthActions }>()(
         },
 
         fetchProfile: async () => {
-          const { token } = get();
-          if (!token) return;
+          const { token, profileFetched } = get();
+          
+          // Don't fetch if already fetched or no token
+          if (!token || profileFetched) return;
           
           set({ isLoading: true });
           try {
             const response = await apiClient.get('/auth/profile');
             const user = response.data?.data || response.data;
-            set({ user, isAuthenticated: true, isLoading: false });
+            set({ user, isAuthenticated: true, isLoading: false, profileFetched: true });
           } catch (error) {
             console.error('Failed to fetch profile', error);
-            set({ user: null, token: null, refreshToken: null, isAuthenticated: false, isLoading: false });
+            // Mark as fetched even on error to prevent infinite retries
+            set({ isLoading: false, profileFetched: true });
           }
         },
 
         setToken: (token: string) => {
-          set({ token, isAuthenticated: true });
+          set({ token, isAuthenticated: true, profileFetched: false });
         },
 
         setTokens: (accessToken: string, refreshToken?: string) => {
-          set({ token: accessToken, refreshToken, isAuthenticated: true });
+          set({ token: accessToken, refreshToken, isAuthenticated: true, profileFetched: false });
         }
       }
     }),
     {
       name: 'auth-store',
-      partialize: (state) => ({ 
-        token: state.token, 
+      partialize: (state) => ({
+        token: state.token,
         refreshToken: state.refreshToken,
-        isAuthenticated: state.isAuthenticated 
+        isAuthenticated: state.isAuthenticated,
+        profileFetched: state.profileFetched 
       }),
     }
   )
 );
-

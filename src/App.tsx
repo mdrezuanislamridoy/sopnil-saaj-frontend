@@ -1,51 +1,60 @@
 import { useEffect } from 'react';
 import { RouterProvider } from 'react-router';
 import { router } from './routes';
+
 import { useAuthStore } from './store/authStore';
 import { useCartStore } from './store/cartStore';
 import { useProductStore } from './store/productStore';
 import { useWishlistStore } from './store/wishlistStore';
 
 export default function App() {
-  const authStore = useAuthStore();
-  const cartStore = useCartStore();
-  const productStore = useProductStore();
-  const wishlistStore = useWishlistStore();
+  // ✅ Auth
+  const token = useAuthStore((s) => s.token);
+  const authLoading = useAuthStore((s) => s.isLoading);
+  const profileFetched = useAuthStore((s) => s.profileFetched);
+  const fetchProfile = useAuthStore((s) => s.actions.fetchProfile);
 
-  const token = authStore.token;
-  const authLoading = authStore.isLoading;
-  const cartLoading = cartStore.isLoading;
-  const categoriesPresent = productStore.categories.length > 0;
+  // ✅ Cart
+  const cartLoading = useCartStore((s) => s.isLoading);
+  const fetchCart = useCartStore((s) => s.actions.fetchCart);
+
+  // ✅ Product
+  const categoriesPresent = useProductStore((s) => s.categories.length > 0);
+  const fetchCategories = useProductStore((s) => s.actions.fetchCategories);
+
+  // ✅ Wishlist
+  const fetchWishlist = useWishlistStore((s) => s.actions.fetchWishlist);
 
   useEffect(() => {
-    const { fetchProfile } = authStore.actions || {};
-    const { fetchCart } = cartStore.actions || {};
-    const { fetchCategories } = productStore.actions || {};
-    const { fetchWishlist } = wishlistStore.actions || {};
-
-    // Basic data
-    if (!categoriesPresent && typeof fetchCategories === 'function') {
+    // 🔹 Public data (no auth needed)
+    if (!categoriesPresent) {
       fetchCategories();
     }
 
-    // Sensitive data if token exists
+    // 🔹 Private data (needs token)
     if (token) {
-      if (!authLoading && typeof fetchProfile === 'function') fetchProfile();
-      if (!cartLoading && typeof fetchCart === 'function') fetchCart();
-      if (typeof fetchWishlist === 'function') fetchWishlist();
+      // ✅ prevent infinite profile call
+      if (!profileFetched && !authLoading) {
+        fetchProfile();
+      }
+
+      if (!cartLoading) {
+        fetchCart();
+      }
+
+      fetchWishlist();
     }
   }, [
-    token, 
-    authStore.actions, 
-    cartStore.actions, 
-    productStore.actions, 
-    wishlistStore.actions, 
-    categoriesPresent, 
-    authLoading, 
-    cartLoading
+    token,
+    categoriesPresent,
+    profileFetched,
+    authLoading,
+    cartLoading,
+    fetchProfile,
+    fetchCart,
+    fetchCategories,
+    fetchWishlist,
   ]);
 
   return <RouterProvider router={router} />;
 }
-
-
