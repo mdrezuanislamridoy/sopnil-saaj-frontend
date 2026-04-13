@@ -325,6 +325,12 @@ export default function AdminProducts() {
 
   const handleSubmit = async () => {
     // Validation
+    // Ensure at least one image is provided (new uploads or existing images)
+    const hasExisting = selectedProduct?.images?.length > 0;
+    if (images.length === 0 && !hasExisting) {
+      toast.error('Product image is required');
+      return;
+    }
     if (!formData.name || !formData.categoryId || variants.length === 0) {
       toast.error('Please fill all required fields');
       return;
