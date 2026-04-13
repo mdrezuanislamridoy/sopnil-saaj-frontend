@@ -14,7 +14,7 @@ export default function RegisterPage() {
   const { register, verifyEmail, resendVerification } = useAuthStore(state => state.actions);
   const isLoading = useAuthStore(state => state.isLoading);
 
-  
+
   const [step, setStep] = useState<'register' | 'verify'>('register');
   const [verificationToken, setVerificationToken] = useState('');
   const [verificationCode, setVerificationCode] = useState('');
@@ -32,7 +32,7 @@ export default function RegisterPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (formData.password !== formData.confirmPassword) {
       toast.error('Passwords do not match');
       return;
@@ -53,7 +53,7 @@ export default function RegisterPage() {
 
   const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!verificationCode || verificationCode.length !== 6) {
       toast.error('Please enter a valid 6-digit code');
       return;
@@ -257,9 +257,9 @@ export default function RegisterPage() {
               </div>
 
               <div className="grid grid-cols-1 gap-3">
-                <Button 
-                  type="button" 
-                  variant="outline" 
+                <Button
+                  type="button"
+                  variant="outline"
                   className="w-full"
                   onClick={() => {
                     const apiUrl = import.meta.env.VITE_API_URL || "https://sopnil-saaj-backend.onrender.com";

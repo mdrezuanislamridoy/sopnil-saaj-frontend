@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router';
 import { motion } from 'framer-motion';
 import { User as UserIcon, Mail, Phone, Lock, LogOut } from 'lucide-react';
@@ -16,7 +16,6 @@ export default function ProfilePage() {
   const isAuthenticated = useAuthStore(state => state.isAuthenticated);
   const { logout, fetchProfile } = useAuthStore(state => state.actions);
 
-
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({
     name: user?.name || '',
@@ -24,13 +23,17 @@ export default function ProfilePage() {
     phone: user?.phone || '',
   });
 
+  const handleFetchProfile = useCallback(() => {
+    fetchProfile();
+  }, [fetchProfile]);
+
   useEffect(() => {
     if (!isAuthenticated) {
       navigate('/login');
     } else if (!user) {
-      fetchProfile();
+      handleFetchProfile();
     }
-  }, [isAuthenticated, user, fetchProfile, navigate]);
+  }, [isAuthenticated, navigate]);
 
   useEffect(() => {
     if (user) {
