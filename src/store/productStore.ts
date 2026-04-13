@@ -91,9 +91,8 @@ export const useProductStore = create<ProductState & { actions: ProductActions }
 
     createProduct: async (data) => {
       try {
-        await apiClient.post('/products', data, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-        });
+        // Remove explicit Content-Type to let Axios set it with the correct boundary
+        await apiClient.post('/products', data);
         await get().actions.fetchProducts();
         toast.success('Product created');
         return true;
@@ -105,9 +104,8 @@ export const useProductStore = create<ProductState & { actions: ProductActions }
 
     updateProduct: async (id, data) => {
       try {
-        await apiClient.patch(`/products/${id}`, data, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-        });
+        // Remove explicit Content-Type to let Axios set it with the correct boundary
+        await apiClient.patch(`/products/${id}`, data);
         await get().actions.fetchProducts();
         toast.success('Product updated');
         return true;
@@ -132,9 +130,7 @@ export const useProductStore = create<ProductState & { actions: ProductActions }
     // Category Implementations
     createCategory: async (formData) => {
       try {
-        await apiClient.post('/categories', formData, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-        });
+        await apiClient.post('/categories', formData);
         await get().actions.fetchCategories();
         toast.success('Category created');
         return true;
@@ -146,9 +142,7 @@ export const useProductStore = create<ProductState & { actions: ProductActions }
 
     updateCategory: async (id, formData) => {
       try {
-        await apiClient.patch(`/categories/${id}`, formData, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-        });
+        await apiClient.patch(`/categories/${id}`, formData);
         await get().actions.fetchCategories();
         toast.success('Category updated');
         return true;
@@ -171,4 +165,3 @@ export const useProductStore = create<ProductState & { actions: ProductActions }
     },
   }
 }));
-

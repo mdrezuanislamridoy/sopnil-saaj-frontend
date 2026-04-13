@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { motion } from 'motion/react';
+import { motion } from 'framer-motion';
 import { ShoppingCart, Heart, Star, Eye } from 'lucide-react';
 import { Product, useProductStore } from '../store/productStore';
 import { useCartStore } from '../store/cartStore';
