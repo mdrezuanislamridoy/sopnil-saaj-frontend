@@ -14,7 +14,6 @@ export default function RegisterPage() {
   const { register, verifyEmail, resendVerification } = useAuthStore(state => state.actions);
   const isLoading = useAuthStore(state => state.isLoading);
 
-
   const [step, setStep] = useState<'register' | 'verify'>('register');
   const [verificationToken, setVerificationToken] = useState('');
   const [verificationCode, setVerificationCode] = useState('');
@@ -83,9 +82,11 @@ export default function RegisterPage() {
           <Card>
             <CardHeader className="text-center">
               <Link to="/" className="flex flex-col items-center mb-4">
-                <span className="bangla-font text-3xl font-bold text-primary">
-                  স্বপ্নিল সাজ
-                </span>
+                <img 
+                  src="/logo.png" 
+                  alt="Sopnil Saaj" 
+                  className="h-16 w-auto mb-2"
+                />
                 <span className="english-font text-xs text-muted-foreground tracking-wider">
                   Dreamy Fashion
                 </span>
@@ -110,15 +111,20 @@ export default function RegisterPage() {
                       placeholder="000000"
                       maxLength={6}
                       required
+                      disabled={isLoading}
                     />
                   </div>
                 </div>
 
                 <Button type="submit" size="lg" className="w-full" disabled={isLoading}>
                   {isLoading ? (
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
-                  ) : null}
-                  Verify Email
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
+                      Verifying...
+                    </>
+                  ) : (
+                    'Verify Email'
+                  )}
                 </Button>
 
                 <Button
@@ -159,9 +165,11 @@ export default function RegisterPage() {
         <Card>
           <CardHeader className="text-center">
             <Link to="/" className="flex flex-col items-center mb-4">
-              <span className="bangla-font text-3xl font-bold text-primary">
-                স্বপ্নিল সাজ
-              </span>
+              <img 
+                src="/logo.png" 
+                alt="Sopnil Saaj" 
+                className="h-16 w-auto mb-2"
+              />
               <span className="english-font text-xs text-muted-foreground tracking-wider">
                 Dreamy Fashion
               </span>
@@ -183,6 +191,7 @@ export default function RegisterPage() {
                     className="pl-10"
                     placeholder="Your name"
                     required
+                    disabled={isLoading}
                   />
                 </div>
               </div>
@@ -200,6 +209,7 @@ export default function RegisterPage() {
                     className="pl-10"
                     placeholder="your@email.com"
                     required
+                    disabled={isLoading}
                   />
                 </div>
               </div>
@@ -217,6 +227,7 @@ export default function RegisterPage() {
                     className="pl-10"
                     placeholder="••••••••"
                     required
+                    disabled={isLoading}
                   />
                 </div>
               </div>
@@ -234,17 +245,23 @@ export default function RegisterPage() {
                     className="pl-10"
                     placeholder="••••••••"
                     required
+                    disabled={isLoading}
                   />
                 </div>
               </div>
 
               <Button type="submit" size="lg" className="w-full" disabled={isLoading}>
                 {isLoading ? (
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
+                    Registering...
+                  </>
                 ) : (
-                  <UserPlus className="h-4 w-4 mr-2" />
+                  <>
+                    <UserPlus className="h-4 w-4 mr-2" />
+                    Register
+                  </>
                 )}
-                Register
               </Button>
 
               <div className="relative">
@@ -261,6 +278,7 @@ export default function RegisterPage() {
                   type="button"
                   variant="outline"
                   className="w-full"
+                  disabled={isLoading}
                   onClick={() => {
                     const apiUrl = import.meta.env.VITE_API_URL || "https://sopnil-saaj-backend.onrender.com";
                     window.location.href = `${apiUrl}/auth/google`;

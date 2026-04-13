@@ -19,12 +19,15 @@ export default function LoginPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsLoading(true);
-    const formData = new FormData()
-    formData.append('email', email);
-    formData.append('password', password);
+    
+    if (!email || !password) {
+      toast.error('Please fill in all fields');
+      return;
+    }
 
-    const success = await login(formData);
+    setIsLoading(true);
+    
+    const success = await login({ email, password });
     setIsLoading(false);
 
     if (success) {
@@ -49,9 +52,11 @@ export default function LoginPage() {
         <Card>
           <CardHeader className="text-center">
             <Link to="/" className="flex flex-col items-center mb-4">
-              <span className="bangla-font text-3xl font-bold text-primary">
-                স্বপ্নিল সাজ
-              </span>
+              <img 
+                src="/logo.png" 
+                alt="Sopnil Saaj" 
+                className="h-16 w-auto mb-2"
+              />
               <span className="english-font text-xs text-muted-foreground tracking-wider">
                 Dreamy Fashion
               </span>
@@ -73,6 +78,7 @@ export default function LoginPage() {
                     className="pl-10"
                     placeholder="your@email.com"
                     required
+                    disabled={isLoading}
                   />
                 </div>
               </div>
@@ -89,6 +95,7 @@ export default function LoginPage() {
                     className="pl-10"
                     placeholder="••••••••"
                     required
+                    disabled={isLoading}
                   />
                 </div>
               </div>
@@ -101,11 +108,16 @@ export default function LoginPage() {
 
               <Button type="submit" size="lg" className="w-full" disabled={isLoading}>
                 {isLoading ? (
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
+                    Logging in...
+                  </>
                 ) : (
-                  <LogIn className="h-4 w-4 mr-2" />
+                  <>
+                    <LogIn className="h-4 w-4 mr-2" />
+                    Login
+                  </>
                 )}
-                Login
               </Button>
 
               <div className="relative">
@@ -122,6 +134,7 @@ export default function LoginPage() {
                   type="button" 
                   variant="outline" 
                   className="w-full"
+                  disabled={isLoading}
                   onClick={() => {
                     const apiUrl = import.meta.env.VITE_API_URL || "https://sopnil-saaj-backend.onrender.com";
                     window.location.href = `${apiUrl}/auth/google`;
