@@ -117,13 +117,13 @@ export default function Navbar() {
 
             {/* Mobile Menu */}
             <Sheet>
-              <SheetTrigger asChild className="lg:hidden">
+              <SheetTrigger asChild className="lg:hidden ">
                 <Button variant="ghost" size="icon">
                   <Menu className="h-5 w-5" />
                 </Button>
               </SheetTrigger>
               <SheetContent side="right" className="w-[300px]">
-                <div className="flex flex-col gap-6 mt-8">
+                <div className="flex flex-col gap-6 mt-8  pl-2">
                   <Link to="/" className="flex flex-col">
                     <span className="bangla-font text-2xl font-bold text-primary">
                       স্বপ্নিল সাজ
