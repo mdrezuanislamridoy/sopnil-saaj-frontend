@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { useParams, Link, useNavigate } from "react-router";
 import { motion } from "framer-motion";
 import {
@@ -11,13 +11,10 @@ import {
   Minus,
   Plus,
   ArrowLeft,
-  ChevronLeft,
-  ChevronRight,
 } from "lucide-react";
 import { useCartStore } from "../store/cartStore";
 import { useWishlistStore } from "../store/wishlistStore";
 import { useProductStore } from "../store/productStore";
-import { apiClient } from "../api/client";
 import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
 import {
@@ -29,6 +26,7 @@ import {
 import { Card, CardContent } from "../components/ui/card";
 import ProductCard from "../components/ProductCard";
 import { ImageWithFallback } from "../components/figma/ImageWithFallback";
+import { ReviewSection } from "../components/ReviewSection";
 import { toast } from "sonner";
 
 export default function ProductDetailPage() {
@@ -45,12 +43,6 @@ export default function ProductDetailPage() {
   const [selectedImage, setSelectedImage] = useState(0);
   const [selectedVariantId, setSelectedVariantId] = useState<string>("");
   const [quantity, setQuantity] = useState(1);
-  const [reviews, setReviews] = useState<any[]>([]);
-  const [reviewsLoading, setReviewsLoading] = useState(false);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalReviews, setTotalReviews] = useState(0);
-  const reviewsPerPage = 5;
 
   const addToCart = useCartStore((state) => state.addToCart);
   const addToWishlist = useWishlistStore((state) => state.addToWishlist);
@@ -68,29 +60,6 @@ export default function ProductDetailPage() {
       setSelectedVariantId(product.variants[0].id);
     }
   }, [product]);
-
-  useEffect(() => {
-    if (id) {
-      fetchReviews();
-    }
-  }, [id, currentPage]);
-
-  const fetchReviews = async () => {
-    if (!id) return;
-    setReviewsLoading(true);
-    try {
-      const { data } = await apiClient.get(`/products/${id}/reviews`, {
-        params: { page: currentPage, limit: reviewsPerPage },
-      });
-      setReviews(data.data.reviews || []);
-      setTotalPages(data.data.pagination?.totalPages || 1);
-      setTotalReviews(data.data.pagination?.totalReviews || 0);
-    } catch (error) {
-      console.error("Failed to fetch reviews", error);
-    } finally {
-      setReviewsLoading(false);
-    }
-  };
 
   if (!product) {
     return (
@@ -115,14 +84,6 @@ export default function ProductDetailPage() {
   const similarProducts = products
     .filter((p) => p.categoryId === product.categoryId && p.id !== product.id)
     .slice(0, 4);
-
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    });
-  };
 
   const handleAddToCart = () => {
     if (!selectedVariantId) {
@@ -393,113 +354,11 @@ export default function ProductDetailPage() {
           </TabsContent>
 
           <TabsContent value="reviews" className="mt-6">
-            <Card>
-              <CardContent className="p-6">
-                <h3 className="font-semibold text-lg mb-3">Customer Reviews</h3>
-                <div className="flex items-center gap-4 mb-6">
-                  <div className="text-center">
-                    <div className="text-4xl font-bold text-primary">
-                      {product.avgRating || 0}
-                    </div>
-                    <div className="flex items-center gap-1 mt-1">
-                      {Array.from({ length: 5 }).map((_, i) => (
-                        <Star
-                          key={i}
-                          className={`h-4 w-4 ${
-                            i < Math.floor(product.avgRating || 0)
-                              ? "fill-yellow-400 text-yellow-400"
-                              : "text-gray-300"
-                          }`}
-                        />
-                      ))}
-                    </div>
-                    <p className="text-sm text-muted-foreground mt-1">
-                      {totalReviews} reviews
-                    </p>
-                  </div>
-                </div>
-
-                {reviewsLoading ? (
-                  <p className="text-muted-foreground">Loading reviews...</p>
-                ) : reviews.length === 0 ? (
-                  <p className="text-muted-foreground">
-                    No reviews yet. Be the first to review!
-                  </p>
-                ) : (
-                  <>
-                    <div className="space-y-4">
-                      {reviews.map((review) => (
-                        <div
-                          key={review.id}
-                          className="border-b pb-4 last:border-b-0"
-                        >
-                          <div className="flex items-start gap-3">
-                            <ImageWithFallback
-                              src={review.user.profilePic || ""}
-                              alt={review.user.name}
-                              className="w-10 h-10 rounded-full object-cover"
-                            />
-                            <div className="flex-1">
-                              <div className="flex items-center justify-between mb-1">
-                                <h4 className="font-semibold">
-                                  {review.user.name}
-                                </h4>
-                                <span className="text-xs text-muted-foreground">
-                                  {formatDate(review.createdAt)}
-                                </span>
-                              </div>
-                              <div className="flex items-center gap-1 mb-2">
-                                {Array.from({ length: 5 }).map((_, i) => (
-                                  <Star
-                                    key={i}
-                                    className={`h-3.5 w-3.5 ${
-                                      i < review.rating
-                                        ? "fill-yellow-400 text-yellow-400"
-                                        : "text-gray-300"
-                                    }`}
-                                  />
-                                ))}
-                              </div>
-                              <p className="text-sm text-muted-foreground">
-                                {review.comment}
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-
-                    {totalPages > 1 && (
-                      <div className="flex items-center justify-center gap-2 mt-6">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() =>
-                            setCurrentPage((p) => Math.max(1, p - 1))
-                          }
-                          disabled={currentPage === 1}
-                        >
-                          <ChevronLeft className="h-4 w-4" />
-                        </Button>
-                        <span className="text-sm text-muted-foreground">
-                          Page {currentPage} of {totalPages}
-                        </span>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() =>
-                            setCurrentPage((p) => Math.min(totalPages, p + 1))
-                          }
-                          disabled={currentPage === totalPages}
-                        >
-                          <ChevronRight className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    )}
-                  </>
-                )}
-              </CardContent>
-            </Card>
+            <ReviewSection
+              productId={id || ""}
+              avgRating={product.avgRating}
+              reviewsCount={product.reviewsCount}
+            />
           </TabsContent>
 
           <TabsContent value="shipping" className="mt-6">
