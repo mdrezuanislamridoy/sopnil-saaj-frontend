@@ -15,6 +15,7 @@ export interface ProductVariant {
   size: string;
   price: number;
   comparePrice?: number;
+  color?: string;
   stock: number;
 }
 

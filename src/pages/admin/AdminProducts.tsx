@@ -41,6 +41,7 @@ interface ProductVariant {
   size: string;
   price: number;
   comparePrice?: number;
+  color?: string;
   stock: number;
 }
 
@@ -284,7 +285,7 @@ export default function AdminProducts() {
     if (imagePreviews.length === 0) return null;
 
     return (
-      <div className="space-y-2">
+      <div className="space-y-2 flex">
         <div className="flex items-center justify-between">
           <Label>Image Preview</Label>
           <span className="text-xs text-muted-foreground">Drag to reorder</span>
@@ -617,9 +618,18 @@ export default function AdminProducts() {
                         disabled={isSubmitting}
                       />
                       <Input
+                        placeholder="Color"
+                        value={(variant as any).color || ""}
+                        onChange={(e) =>
+                          handleVariantChange(index, "color", e.target.value)
+                        }
+                        className="flex-1"
+                        disabled={isSubmitting}
+                      />
+                      <Input
                         type="number"
                         placeholder="Stock"
-                        value={variant.stock}
+                        value={variant.stock === 0 ? "" : variant.stock}
                         onChange={(e) =>
                           handleVariantChange(
                             index,
@@ -841,6 +851,15 @@ export default function AdminProducts() {
                             "comparePrice",
                             parseFloat(e.target.value) || 0,
                           )
+                        }
+                        className="flex-1"
+                        disabled={isSubmitting}
+                      />
+                      <Input
+                        placeholder="Color"
+                        value={(variant as any).color || ""}
+                        onChange={(e) =>
+                          handleVariantChange(index, "color", e.target.value)
                         }
                         className="flex-1"
                         disabled={isSubmitting}

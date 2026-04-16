@@ -31,6 +31,7 @@ import AdminOrders from "./pages/admin/AdminOrders";
 import AdminProducts from "./pages/admin/AdminProducts";
 import AdminSettings from "./pages/admin/AdminSettings";
 import AdminCategories from "./pages/admin/AdminCategories";
+import AdminReviews from "./pages/admin/AdminReviews";
 
 export const router = createBrowserRouter([
   {
@@ -68,6 +69,7 @@ export const router = createBrowserRouter([
       { path: "orders", Component: AdminOrders },
       { path: "products", Component: AdminProducts },
       { path: "categories", Component: AdminCategories },
+      { path: "reviews", Component: AdminReviews },
       { path: "settings", Component: AdminSettings },
     ],
   },

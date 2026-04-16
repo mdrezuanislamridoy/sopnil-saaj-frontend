@@ -8,6 +8,8 @@ import {
   LogOut,
   Menu,
   X,
+  Star,
+  List,
 } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { Toaster } from "../../components/ui/sonner";
@@ -30,7 +32,8 @@ export default function AdminRoot() {
     { icon: Users, label: "Users", path: "/admin/users" },
     { icon: ShoppingBag, label: "Orders", path: "/admin/orders" },
     { icon: Package, label: "Products", path: "/admin/products" },
-    { icon: Package, label: "Categories", path: "/admin/categories" },
+    { icon: List, label: "Categories", path: "/admin/categories" },
+    { icon: Star, label: "Reviews", path: "/admin/reviews" },
     { icon: Settings, label: "Settings", path: "/admin/settings" },
   ];
 
@@ -45,11 +48,13 @@ export default function AdminRoot() {
 
       <nav className="flex-1 p-3 md:p-4 space-y-1 md:space-y-2 overflow-y-auto">
         {navItems.map((item) => (
-          <Link key={item.path} to={item.path} onClick={() => setSidebarOpen(false)}>
+          <Link
+            key={item.path}
+            to={item.path}
+            onClick={() => setSidebarOpen(false)}
+          >
             <Button
-              variant={
-                location.pathname === item.path ? "default" : "ghost"
-              }
+              variant={location.pathname === item.path ? "default" : "ghost"}
               className="w-full justify-start text-sm md:text-base"
             >
               <item.icon className="h-4 w-4 md:h-5 md:w-5 mr-2 md:mr-3 flex-shrink-0" />
@@ -60,7 +65,11 @@ export default function AdminRoot() {
       </nav>
 
       <div className="p-3 md:p-4 border-t border-border">
-        <Button variant="outline" className="w-full text-sm md:text-base" onClick={handleLogout}>
+        <Button
+          variant="outline"
+          className="w-full text-sm md:text-base"
+          onClick={handleLogout}
+        >
           <LogOut className="h-4 w-4 md:h-5 md:w-5 mr-2 flex-shrink-0" />
           <span>Logout</span>
         </Button>
@@ -98,14 +107,16 @@ export default function AdminRoot() {
       {/* Sidebar */}
       <aside
         className={`fixed inset-y-0 left-0 w-64 bg-card border-r border-border transition-transform duration-300 z-40 md:z-0 md:translate-x-0 flex flex-col ${
-          sidebarOpen ? "translate-x-0 top-16 md:top-0" : "-translate-x-full md:translate-x-0"
+          sidebarOpen
+            ? "translate-x-0 top-16 md:top-0"
+            : "-translate-x-full md:translate-x-0"
         }`}
       >
         <NavContent />
       </aside>
 
       {/* Main Content */}
-      <main className="md:ml-64 pt-16 md:pt-0 p-4 md:p-8">
+      <main className="md:ml-64 pt-16 p-4 md:p-8">
         <Outlet />
       </main>
 
